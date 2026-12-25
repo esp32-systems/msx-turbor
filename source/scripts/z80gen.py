@@ -214,7 +214,7 @@ class Generator(object):
 #       The R800 : cycles more (or fewer) than its accesses, page breaks and the adjustments
 #       in the code (R800JR(), R800JUMP()) give, by table ("main", "index", "cb", "indexcb",
 #       "ed") and opcode. Worked out against openMSX (whose numbers are from a real FS-A1ST),
-#       with the tests in library/z80/test/r800.
+#       with the tests in tests/r800.
 #
 R800EXTRA = {}
 for _op in [ 0x34,0x35 ]: R800EXTRA[("main",_op)] = 1                               # INC/DEC (HL) : read, modify, write

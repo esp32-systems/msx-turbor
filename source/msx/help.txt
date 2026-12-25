@@ -1,0 +1,18 @@
+  -machine <m>        msx1 or msx2 (the last one the menu chose ; at first msx1)
+  -r800               the R800 processor, not the Z80
+  -load <file>        a cartridge or a disk, as its extension says
+  -cart <file>        cartridge A (.rom) ; -cartb cartridge B
+  -disk <image>       disk A: (720K or 360K .dsk) ; -diskb drive B:
+  -speed <n>          run at n times the speed (1-16) ; 0, or max, is flat out
+  -type <text>        type it once started : \n is RETURN
+  -typeat <n>         at frame n (default 300 ; an MSX2 needs 700)
+  -frames <n>         run for n frames, then close
+  -screenshot <file>  save the display, as a PPM file on the PC, when it closes
+  -dump <file>        save memory as the processor sees it, 64K, when it closes
+  -wav <file>         record the sound (16 bit mono)
+
+Print Screen (or F12) the menu, Scroll Lock the debugger, Ctrl-F12 turbo, Ctrl-Escape reset.
+
+Its ROMs go in roms/msx on the storage : see documents/roms.md.
+
+Example : msx -machine msx2 -disk games/disk1.dsk

@@ -1,7 +1,6 @@
-# Name,     Type, SubType,  Offset,    Size
 #
-#       The application, with the system ROMs built in, takes nearly all of the flash.
+#       How the board's 16MB of flash is used. ESP-IDF's own layout has only 1MB for the program.
 #
-nvs,        data, nvs,      0x9000,    0x6000
-phy_init,   data, phy,      0xf000,    0x1000
-factory,    app,  factory,  0x10000,   0xF00000
+nvs,        data,   nvs,        0x9000,     0x6000
+phy_init,   data,   phy,        0xF000,     0x1000
+factory,    app,    factory,    0x10000,    8M
