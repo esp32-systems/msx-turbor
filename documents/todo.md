@@ -2,13 +2,6 @@
 
 Outstanding work only. **When something is done, take it out of here**, and tick its box in `development/plans.md` if it has one. As of 25th December 2026.
 
-## On the board
-
-**Only when the owner says that it can be used.**
-
-- Upload this version. The shared parts are now the X16's, and have only been compiled for this one.
-- Measure it, with `control.py bench` and `cores`, with each processor.
-
 ## Emulation
 
 In the order of `development/plans.md` :
