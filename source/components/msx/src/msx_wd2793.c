@@ -24,6 +24,7 @@
 //
 // *******************************************************************************************
 
+#include "storage_module.h"
 #include "msx_local.h"
 
 static uint8_t status,trackReg,sectorReg,dataReg,command;
@@ -65,6 +66,7 @@ static MSXDRIVE *_Drive(void) {
 }
 
 static void _MotorOn(void) {
+    STGLoading();
     motorOffAt = MSXClock() + MSX_CLOCK_HZ * 2;
 }
 
