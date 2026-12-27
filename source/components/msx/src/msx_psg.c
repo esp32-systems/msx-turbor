@@ -18,8 +18,8 @@
 //      right, trigger A, B ; 0 pressed), bit 6 the keyboard layout (1 : JIS), bit 7 the
 //      cassette input. R15 (port B, output) : bit 6 the joystick port, bit 7 the Kana lamp.
 //
-//      PSGSample() makes one sample at the output rate, from the registers as they are : it
-//      is called a line at a time, as the machine runs (msx_sound.c).
+//      _PSGSound() makes samples at the output rate, from the registers as they are. When one is
+//      written, the samples up to then are made first (msx_sound.c).
 //
 // *******************************************************************************************
 
@@ -37,7 +37,7 @@ static uint8_t toneOutput[3];
 static uint32_t noiseCount;
 static uint32_t noiseShift = 1;
 static uint8_t noiseOutput;
-static uint32_t envCount;
+static uint64_t envCount;
 static int envStep;                                                                 // 0-31 in the cycle
 static bool envHolding;
 static uint32_t clockStep;                                                          // PSG clocks a sample, 16.16
@@ -54,6 +54,7 @@ static void _PSGOut(uint16_t port,uint8_t value) {
     switch (port & 3) {
         case 0: address = value & 0x0F;break;
         case 1:
+            SNDCatchUp();
             if (address == 13) { envStep = 0;envHolding = false;envCount = 0; }   // The envelope restarts
             reg[address] = value;
             break;
@@ -100,47 +101,50 @@ static inline int _EnvelopeLevel(void) {
 }
 
 /**
- * @return     The next sample of the PSG's output, at the output's rate.
+ * @brief      Add samples of the PSG's output.
  */
-int16_t PSGSample(void) {
-    uint32_t clocks = clockStep;                                                    // PSG clocks this sample (16.16)
-    int mix = 0;
-    for (int c = 0;c < 3;c++) {                                                     // Tones : flip every period x 8 clocks
+static void KEEPINRAM(_PSGSound)(int32_t *output,int samples) {
+    uint32_t half[3],noiseHalf,envelopeStep;
+    int level[3];                                                                   // -1 : the envelope's
+    bool toneOn[3],noiseOn[3];
+    for (int c = 0;c < 3;c++) {
         uint32_t period = (reg[c * 2] | ((reg[c * 2 + 1] & 0x0F) << 8));
         if (period == 0) period = 1;
-        uint32_t half = period << (16 + 3);
-        toneCount[c] += clocks;
-        while (toneCount[c] >= half) { toneCount[c] -= half;toneOutput[c] ^= 1; }
+        half[c] = period << (16 + 3);                                               // Tones : flip every period x 8 clocks
+        level[c] = (reg[8 + c] & 0x10) ? -1 : volumeTable[reg[8 + c] & 0x0F];
+        toneOn[c] = (reg[7] & (1 << c)) == 0;noiseOn[c] = (reg[7] & (8 << c)) == 0;
     }
-    uint32_t np = reg[6] & 0x1F;if (np == 0) np = 1;                                // Noise : 17 bit LFSR every period x 16
-    noiseCount += clocks;
-    uint32_t nhalf = np << (16 + 4);
-    while (noiseCount >= nhalf) {
-        noiseCount -= nhalf;
-        noiseShift = (noiseShift >> 1) | ((((noiseShift >> 0) ^ (noiseShift >> 3)) & 1) << 16);
-        noiseOutput = noiseShift & 1;
-    }
-    uint32_t ep = reg[11] | (reg[12] << 8);if (ep == 0) ep = 1;                     // Envelope : a step every period x 16
-    envCount += clocks;
-    uint32_t estep = ep << (16 + 4);
-    while (envCount >= estep) {
-        envCount -= estep;
-        if (!envHolding) {
+    noiseHalf = (uint32_t)((reg[6] & 0x1F) == 0 ? 1 : reg[6] & 0x1F) << (16 + 4);   // Noise : 17 bit LFSR every period x 16
+    envelopeStep = reg[11] | (reg[12] << 8);if (envelopeStep == 0) envelopeStep = 1;
+    const bool usesEnvelope = level[0] < 0 || level[1] < 0 || level[2] < 0;
+    const uint64_t envelopeClocks = (uint64_t)envelopeStep << (16 + 4);             // Envelope : a step every period x 16
+    for (int i = 0;i < samples;i++) {
+        for (int c = 0;c < 3;c++) {
+            toneCount[c] += clockStep;
+            while (toneCount[c] >= half[c]) { toneCount[c] -= half[c];toneOutput[c] ^= 1; }
+        }
+        noiseCount += clockStep;
+        while (noiseCount >= noiseHalf) {
+            noiseCount -= noiseHalf;
+            noiseShift = (noiseShift >> 1) | (((noiseShift ^ (noiseShift >> 3)) & 1) << 16);
+            noiseOutput = noiseShift & 1;
+        }
+        envCount += clockStep;
+        while (envCount >= envelopeClocks) {
+            envCount -= envelopeClocks;
+            if (envHolding) continue;
             envStep++;
             if ((reg[13] & 0x08) == 0) { if (envStep >= 16) { envStep = 16;envHolding = true; } }
             else if ((reg[13] & 0x01) && envStep >= 16) { envStep = 15;envHolding = true; }   // Hold
             else if (envStep >= 32) envStep = 0;
         }
+        const int envelope = usesEnvelope ? volumeTable[_EnvelopeLevel()] : 0;
+        int mix = 0;
+        for (int c = 0;c < 3;c++) {
+            if ((toneOutput[c] | !toneOn[c]) & (noiseOutput | !noiseOn[c])) mix += (level[c] < 0) ? envelope : level[c];
+        }
+        output[i] += mix;
     }
-    int env = _EnvelopeLevel();
-    for (int c = 0;c < 3;c++) {
-        bool toneOn = (reg[7] & (1 << c)) == 0,noiseOn = (reg[7] & (8 << c)) == 0;
-        bool out = (toneOutput[c] | !toneOn) & (noiseOutput | !noiseOn);
-        if (!out) continue;
-        int level = (reg[8 + c] & 0x10) ? env : (reg[8 + c] & 0x0F);
-        mix += volumeTable[level];
-    }
-    return (int16_t)mix;
 }
 
 // *******************************************************************************************
@@ -156,6 +160,7 @@ void PSGInitialise(bool isJapanese) {
     for (int i = 15;i > 0;i--) { volumeTable[i] = (int16_t)v;v /= 1.4125; }
     clockStep = (uint32_t)(((uint64_t)PSG_CLOCK << 16) / SNDGetSampleFrequency());
     MSXIORegister(0xA0,4,_PSGIn,_PSGOut);
+    SNDAddSource(_PSGSound);
     PSGReset();
 }
 

@@ -28,15 +28,13 @@ typedef enum _MSXModel {
     MSX_MODELS = 5
 } MSXMODEL;
 
-#define MSX_READY           (2)                                                     // The later ones aren't written yet.
-#define MSX_ROMS            (4)                                                     // How many system ROMs it needs
-
 #define MSX_DRIVES          (2)                                                     // Disk drives A: and B:
 #define MSX_NAME_SIZE       (160)                                                   // Longest file name kept
 
-bool MSXInitialise(const uint8_t *const *roms);                                     // Set up, as an MSX1. MSX_ROMS of them, in
-                                                                                    // msx_machines.c's order. They must stay.
-bool MSXSetModel(MSXMODEL model);                                                   // Change machine (ROMs loaded), reset.
+void MSXInitialise(void);                                                           // Before anything else
+bool MSXSetModel(MSXMODEL model);                                                   // Change machine, and reset. false : no ROMs for it
+const char *MSXMissingROM(MSXMODEL model);                                          // The first file it needs that isn't there, or NULL
+const char *MSXNeededROM(MSXMODEL model,int n,uint32_t *size);                      // The nth that it needs, and its size
 MSXMODEL MSXGetModel(void);
 const char *MSXModelName(MSXMODEL model);
 void MSXReset(bool cold);                                                           // Reset : cold clears the RAM too.
@@ -44,7 +42,13 @@ void MSXRunFrame(bool draw);                                                    
 uint32_t MSXGetFrameCount(void);                                                    // Frames run since it started
 int MSXFrameLines(void);                                                            // 262 or 313
 void MSXSetR800(bool on);                                                           // The R800, not the Z80 : it is reset.
-bool MSXHasR800(void);
+bool MSXHasR800(void);                                                              // It has (a turbo R does)
+bool MSXWantsR800(void);                                                            // What MSXSetR800() was given
+void MSXSetFirmware(bool on);                                                       // The Panasonics' own programs, that start first
+bool MSXHasFirmware(void);
+void MSXSetMemory(int kilobytes);                                                   // More than it has, 0 for what it has : it is reset
+int MSXGetMemory(void);
+bool MSXIsReady(void);                                                              // A machine has been set up
 uint32_t MSXFrameMicroseconds(void);                                                // How long a frame is, in real time.
 
 uint8_t MSXPeek(uint16_t address);                                                  // Memory as the CPU sees it, no side effects

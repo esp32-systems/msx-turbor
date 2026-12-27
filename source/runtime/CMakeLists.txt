@@ -51,7 +51,7 @@ add_compile_options(-Wall -Wno-unused-variable -Wno-unused-function -Werror -Wno
 include_directories(include)
 set(LIBDIR ${ROOTDIR}/components)
 include_directories(${LIBDIR}/include)
-foreach(part common display usb hid keyboard sound storage roms z80 vdp msx network control)
+foreach(part common display usb hid keyboard sound storage roms z80 vdp ym2413 msx network control)
     include_directories(${LIBDIR}/${part}/include)
 endforeach()
 
@@ -96,6 +96,7 @@ file(GLOB_RECURSE SHARED_LIB
     "${LIBDIR}/roms/src/*.c"
     "${LIBDIR}/z80/src/*.c"
     "${LIBDIR}/vdp/src/*.c"
+    "${LIBDIR}/ym2413/src/*.c"
     "${LIBDIR}/msx/src/*.c"
     "${LIBDIR}/network/src/network.c"
     "${LIBDIR}/control/src/*.c")
@@ -123,7 +124,7 @@ set(COMMIT_COMMAND ${CMAKE_COMMAND} -DSOURCE=${ROOTDIR}/.. -DOUTPUT=${COMMIT_HEA
 execute_process(COMMAND ${COMMIT_COMMAND})
 add_custom_target(build_commit ALL COMMAND ${COMMIT_COMMAND} BYPRODUCTS ${COMMIT_HEADER})
 add_dependencies(shared build_commit)
-target_link_libraries(shared PRIVATE SDL3::SDL3)
+target_link_libraries(shared PRIVATE SDL3::SDL3 m)
 add_executable(runtime ${APP_TOP_SOURCES} ${APP_SOURCES} ${RUNTIME_SOURCES})
 target_link_libraries(runtime PRIVATE shared SDL3::SDL3 m)
 #

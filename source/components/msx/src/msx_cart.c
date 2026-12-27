@@ -281,7 +281,11 @@ bool MSXInsertCartridge(int slot,const char *name) {
  * @brief      Put the cartridges in their slots (after the machine has been set up).
  */
 void MSXCartridgesInsert(void) {
-    for (int i = 0;i < 2;i++) if (carts[i] != NULL) MSXSlotInsert(MCHCartridgeSlot(i),-1,&carts[i]->device);
+    for (int i = 0;i < 2;i++) {
+        if (carts[i] == NULL) continue;
+        MSXSlotExtra(&carts[i]->device,(MSXGetModel() >= MSX_TURBOR) ? MSX_CART_EXTRA : 0);
+        MSXSlotInsert(MCHCartridgeSlot(i),-1,&carts[i]->device);
+    }
 }
 
 const char *MSXGetCartridge(int slot) {

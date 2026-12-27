@@ -2,7 +2,7 @@
 // *******************************************************************************************
 //
 //      Name :      msx_sound.c
-//      Purpose :   The sound : made a line at a time as the machine runs, into a ring
+//      Purpose :   The sound : made as the machine runs, into a ring
 //                  buffer, which the sound output takes from.
 //      Date :      15th December 2026
 //      Author :    Paul Robson (paul@robsons.org.uk) and claude.ai
@@ -10,11 +10,11 @@
 // *******************************************************************************************
 // *******************************************************************************************
 //
-//      Each line makes the samples that fall in it (about 2.8 a line at 44.1kHz), so a
-//      change to the sound (the PSG's volume used for samples, the key click, the PCM) is
-//      heard when it happened, to the line. The output (another task or thread) takes them
-//      from the buffer ; if it runs dry the last sample is repeated, if it fills the
-//      newest are dropped. It is kept about a frame and a half full.
+//      Each sound source adds its samples to a block of them. The block is from where the sound was last made
+//      to now, and is made (SNDCatchUp()) before anything changes a sound, and every 8 lines. So a change
+//      is heard when it happened, to the sample : the PSG's volume used to play recorded sound, the key click,
+//      and the PCM. The output (another task or thread) takes them from the buffer ; if it runs dry the last
+//      sample is repeated, if it fills the newest are dropped. It is kept about a frame and a half full.
 //
 // *******************************************************************************************
 
@@ -22,10 +22,14 @@
 #include "sound_module.h"
 
 #define BUFFER_SIZE     (4096)                                                      // Samples (a power of 2)
+#define BLOCK_SIZE      (64)                                                        // Made at once
+#define CLICK_LEVEL     (4000)
+#define CASSETTE_LEVEL  (1500)
 
 static int16_t buffer[BUFFER_SIZE];
 static volatile uint32_t head = 0,tail = 0;                                         // Written at head, read at tail
-static uint32_t perLine,fraction;                                                   // Samples a line, 16.16
+static uint64_t madeTo;                                                             // The clock (MSXClock()) it is made as far as
+static uint32_t fraction,perClock;                                                  // Samples a clock, 0.32
 static int16_t last = 0;
 static FILE *record = NULL;                                                         // Recording (-wav)
 static uint32_t recorded;
@@ -45,41 +49,42 @@ static void _Render(int16_t *stereo,int frames) {
 }
 
 /**
- * @brief      Add a sound source, called for each sample (cleared by SNDBufferInitialise).
+ * @brief      Add a sound source (again does nothing).
  */
-void SNDBufferAddSource(SOUNDSOURCE source) {
+void SNDAddSource(SOUNDSOURCE source) {
+    for (int i = 0;i < sourceCount;i++) if (sources[i] == source) return;
     if (sourceCount < MAX_SOURCES) sources[sourceCount++] = source;
 }
 
-void SNDBufferClearSources(void) {
-    sourceCount = 0;
-}
+void SNDClearSources(void) { sourceCount = 0; }
 
 void MSXClearSound(void) { tail = head; }
 
-void SNDBufferSetRate(int linesPerSecond) {
-    perLine = (uint32_t)(((uint64_t)SNDGetSampleFrequency() << 16) / linesPerSecond);
+/**
+ * @brief      The sounds that are just an output of the PPI.
+ */
+static void _PPISound(int32_t *mix,int n) {
+    const int level = (PPIKeyClick() ? CLICK_LEVEL : 0) + (PPICassetteOutput() && PPICassetteMotor() ? CASSETTE_LEVEL : 0);
+    if (level != 0) for (int i = 0;i < n;i++) mix[i] += level;
 }
 
 void SNDBufferInitialise(void) {
-    SNDBufferSetRate(15734);
+    perClock = (uint32_t)(((uint64_t)SNDGetSampleFrequency() << 32) / MSX_CLOCK_HZ);
     SNDSetSource(_Render);
 }
 
 /**
- * @brief      Make a line's samples.
+ * @brief      Make some samples.
  */
-void SNDBufferLine(void) {
-    fraction += perLine;
-    int n = fraction >> 16;fraction &= 0xFFFF;
-    int fill = (int)(head - tail);
-    int target = SNDGetSampleFrequency() / 30;                                      // About two frames
-    bool drop = fill > target * 2;                                                  // Too full : drop them
+static void _Make(int n) {
+    int32_t mix[BLOCK_SIZE];
+    memset(mix,0,n * sizeof(int32_t));
+    _PPISound(mix,n);
+    for (int k = 0;k < sourceCount;k++) sources[k](mix,n);
+    const int target = SNDGetSampleFrequency() / 30;                                // About two frames
+    const bool drop = (int)(head - tail) > target * 2;                              // Too full : drop them
     for (int i = 0;i < n;i++) {
-        int s = PSGSample();
-        if (PPIKeyClick()) s += 4000;
-        if (PPICassetteOutput() && PPICassetteMotor()) s += 1500;
-        for (int k = 0;k < sourceCount;k++) s += sources[k]();
+        int s = mix[i] * 3 / 4;                                                     // (So all of them at once seldom clip.)
         if (s > 32767) s = 32767;
         if (s < -32768) s = -32768;
         if (!drop && (int)(head - tail) < BUFFER_SIZE - 1) { buffer[head & (BUFFER_SIZE - 1)] = (int16_t)s;head++; }
@@ -87,10 +92,22 @@ void SNDBufferLine(void) {
     }
 }
 
-// *******************************************************************************************
+/**
+ * @brief      Make the sound as far as now.
+ */
+void SNDCatchUp(void) {
+    const uint64_t now = MSXClock();
+    if (now <= madeTo) return;
+    uint32_t clocks = (now - madeTo > MSX_CLOCK_HZ / 10) ? MSX_CLOCK_HZ / 10 : (uint32_t)(now - madeTo);
+    madeTo = now;
+    const uint64_t f = fraction + (uint64_t)clocks * perClock;
+    fraction = (uint32_t)f;
+    for (int n = (int)(f >> 32);n > 0;n -= BLOCK_SIZE) _Make(n > BLOCK_SIZE ? BLOCK_SIZE : n);
+}
+
 //
-//      Recording the sound to a .wav file (16 bit mono), for comparing with openMSX's. The
-//      samples are as made, a line at a time, whether the output takes them or not.
+//      Recording the sound to a .wav file (16 bit mono), for comparing with openMSX's. The samples are
+//      as made, whether the output takes them or not.
 //
 // *******************************************************************************************
 

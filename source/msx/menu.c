@@ -113,16 +113,41 @@ static int _Next(const int *values,int count,int now,int direction) {
 static void _Machine(char *buffer,int size) { snprintf(buffer,size,"%s",MSXModelName(MSXGetModel())); }
 
 static void _ChangeMachine(int direction) {
-    MSXSetModel((MSXMODEL)((MSXGetModel() + direction + MSX_READY) % MSX_READY));
-    _Say("It has been reset");
+    MSXMODEL m = MSXGetModel();
+    const char *missing = NULL;
+    do {                                                                            // The next that has its ROMs
+        m = (MSXMODEL)((m + direction + MSX_MODELS) % MSX_MODELS);
+        if (missing == NULL) missing = MSXMissingROM(m);
+    } while (MSXMissingROM(m) != NULL && m != MSXGetModel());
+    if (m != MSXGetModel()) { STGLoading();MSXSetModel(m); }
+    if (missing != NULL) _Say("%s isn't in /roms/msx",missing); else _Say("It has been reset");
 }
 
 static void _Processor(char *buffer,int size) { snprintf(buffer,size,"%s",MSXHasR800() ? "R800" : "Z80"); }
 
 static void _ChangeProcessor(int direction) {
     (void)direction;
+    if (MSXGetModel() >= MSX_TURBOR) { _Say("A turbo R has both");return; }
     MSXSetR800(!MSXHasR800());
     _Say("It has been reset");
+}
+
+static void _Memory(char *buffer,int size) {
+    if (MSXGetMemory() == 0) snprintf(buffer,size,"As it was"); else snprintf(buffer,size,"%dK",MSXGetMemory());
+}
+
+static void _ChangeMemory(int direction) {
+    static const int sizes[] = { 0,512,1024,4096 };
+    MSXSetMemory(NEXT(sizes,MSXGetMemory(),direction));
+    _Say(MSXGetModel() == MSX_MSX1 ? "The MSX1 always has 64K" : "It has been reset");
+}
+
+static void _Firmware(char *buffer,int size) { snprintf(buffer,size,"%s",MSXHasFirmware() ? "On" : "Off"); }
+
+static void _ChangeFirmware(int direction) {
+    (void)direction;
+    MSXSetFirmware(!MSXHasFirmware());
+    _Say(MSXGetModel() < MSX_MSX2PLUS ? "Only the MSX2+ and turbo R have one" : "It has been reset");
 }
 
 static void _Speed(char *buffer,int size) {
@@ -190,6 +215,8 @@ static const ITEM items[] = {
     { NULL,NULL,NULL,NULL },
     { "Machine",_Machine,_ChangeMachine,NULL },
     { "Processor",_Processor,_ChangeProcessor,NULL },
+    { "Memory",_Memory,_ChangeMemory,NULL },
+    { "Firmware",_Firmware,_ChangeFirmware,NULL },
     { "Speed",_Speed,_ChangeSpeed,NULL },
     { NULL,NULL,NULL,NULL },
     { "Close",NULL,NULL,MENClose }

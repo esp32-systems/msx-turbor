@@ -28,9 +28,15 @@
 #endif
 #define FILE_SIZE       (512)                                                       // The most that is read
 
+static MSXMODEL firstModel = MSX_MSX1;                                              // The one in the file
+
+MSXMODEL SETGetModel(void) { return firstModel; }
+
 static int _GetMachine(void) { return MSXGetModel(); }
-static void _SetMachine(int model) { MSXSetModel((MSXMODEL)model); }
-static int _GetR800(void) { return MSXHasR800(); }
+static void _SetMachine(int model) { firstModel = (MSXMODEL)model; }                // (main.c starts it, if it has its ROMs)
+static int _GetFirmware(void) { return MSXHasFirmware(); }
+static void _SetFirmware(int on) { MSXSetFirmware(on != 0); }
+static int _GetR800(void) { return MSXWantsR800(); }
 static void _SetR800(int on) { MSXSetR800(on != 0); }
 
 static const struct {
@@ -39,8 +45,10 @@ static const struct {
     int (*get)(void);
     void (*set)(int value);
 } settings[] = {
-    { "machine",0,MSX_READY - 1,_GetMachine,_SetMachine },                          // MSX1, MSX2
-    { "r800",0,1,_GetR800,_SetR800 },                                               // Not the Z80
+    { "machine",0,MSX_MODELS - 1,_GetMachine,_SetMachine },                         // In MSXMODEL's order
+    { "r800",0,1,_GetR800,_SetR800 },                                               // Not the Z80, but in a turbo R
+    { "memory",0,4096,MSXGetMemory,MSXSetMemory },                                  // At least this, in K
+    { "firmware",0,1,_GetFirmware,_SetFirmware },                                   // Panasonic's own programs
     { "speed",0,MSX_MAX_SPEED,MSXGetSpeed,MSXSetSpeed }                             // Times real speed, 0 for flat out
 };
 

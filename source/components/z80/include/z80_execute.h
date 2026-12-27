@@ -28,7 +28,8 @@
 //          R800_IO_CYCLES
 //
 //      During any of those functions z80.elapsed is the cycles run by this call before this instruction.
-//      What changes the memory map, or the interrupt, sets z80.attention : it is seen after the instruction.
+//      What changes the memory map, or the interrupt, sets z80.attention : it is seen after the instruction. With
+//      z80.stop too it returns then, however many cycles it was to run.
 //
 //      The code is read through a pointer, so nothing about where it is need be looked at for each
 //      instruction, but for the last few bytes of a block : _Z80Careful(). The registers used most (PC, A,
@@ -683,7 +684,7 @@ int Z80_NAME(int cyclesWanted) {
     };
     const void *const *where = labels;
     __asm__("" : "+r"(where));                                                      // (Kept in a register, not made each time.)
-    while (cycles < cyclesWanted) {
+    while (cycles < cyclesWanted && !z80.stop) {
         z80.attention = false;
         #ifdef Z80_R800
         s->any = R800_ANY_EXTRA();

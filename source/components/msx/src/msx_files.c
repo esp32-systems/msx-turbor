@@ -2,7 +2,7 @@
 // *******************************************************************************************
 //
 //      Name :      msx_files.c
-//      Purpose :   Reading and writing files : media, and the system ROMs.
+//      Purpose :   Reading and writing files.
 //      Date :      15th December 2026
 //      Author :    Paul Robson (paul@robsons.org.uk) and claude.ai
 //
@@ -12,16 +12,9 @@
 //      A file is on the storage (the SD card ; the runtime's storage directory), or, in the
 //      runtime, a file on the PC if the name is one.
 //
-//      The system ROMs are the application's (/roms/msx). On the board the machine's own are copied to
-//      internal RAM, if there is room, as it is quicker.
-//
 // *******************************************************************************************
 
 #include "msx_local.h"
-#ifndef RUNTIME
-#include "esp_heap_caps.h"
-#endif
-
 #ifdef RUNTIME
 #include <sys/stat.h>
 
@@ -120,22 +113,32 @@ bool MSXSaveFile(const char *name,const uint8_t *data,uint32_t size) {
     return ok;
 }
 
-static const uint8_t *const *systemROMs;                                            // The application's
-static uint8_t *quickROMs[MSX_ROMS];                                                // Copies in internal RAM (the board)
-
-void MSXSetSystemROMs(const uint8_t *const *roms) { systemROMs = roms; }
-
-const uint8_t *MSXSystemROM(SYSTEMROM rom) {
-    #ifndef RUNTIME
-    const uint32_t size = (rom <= ROM_MSX2) ? ROM_BIOS_SIZE : ROM_OTHER_SIZE;
-    if (quickROMs[rom] == NULL) {
-        quickROMs[rom] = heap_caps_malloc(size,MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
-        if (quickROMs[rom] != NULL) memcpy(quickROMs[rom],systemROMs[rom],size);
-    }
+/**
+ * @return     How big a file is, or -1 if it isn't there.
+ */
+int32_t MSXFileSize(const char *name) {
+    #ifdef RUNTIME
+    struct stat st;
+    if (stat(name,&st) == 0 && S_ISREG(st.st_mode)) return (int32_t)st.st_size;
     #endif
-    return (quickROMs[rom] != NULL) ? quickROMs[rom] : systemROMs[rom];
+    if (!STGIsAvailable()) return -1;
+    int32_t h = FSOpenMode((char *)name,FSMODE_READ);
+    if (h < 0) return -1;
+    const int32_t size = FSSize(h);
+    FSClose(h);
+    return size;
 }
 
-void MSXSystemROMsRelease(void) {
-    for (int i = 0;i < MSX_ROMS;i++) { free(quickROMs[i]);quickROMs[i] = NULL; }
+/**
+ * @brief      Read a file of at least a size, if it is there, into some memory.
+ *
+ * @return     true if it was.
+ */
+bool MSXLoadInto(const char *name,uint8_t *data,uint32_t size) {
+    uint32_t got;
+    uint8_t *file = MSXLoadFile(name,&got);
+    const bool ok = file != NULL && got >= size;
+    if (ok) memcpy(data,file,size);
+    free(file);
+    return ok;
 }

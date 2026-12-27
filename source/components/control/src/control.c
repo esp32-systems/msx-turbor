@@ -30,7 +30,7 @@
 //      MKDIR <dir>
 //      PUT <what> [<file>]         Put a file in, or nothing : 0 and 1 cartridges A and B (and reset), 2 and
 //                                  3 disks A: and B:
-//      MACHINE [<n> <r800>]        Change the machine, 0 MSX1, 1 MSX2, and its processor. OK <n> <r800>
+//      MACHINE [<n> <r800>]        Change the machine, 0 MSX1, 1 MSX2, 2 MSX2+, 3 turbo R, 4 turbo R as a Z80, and its processor. OK <n> <r800>
 //      IN                          OK <what>:<file>,... for each that is in
 //      REGS                        OK <af> <bc> <de> <hl> <ix> <iy> <sp> <pc> <af'> <bc'>
 //                                     <de'> <hl'> <i> <r> <im> <iff1>
@@ -266,8 +266,9 @@ static void _In(void) {
 static void _Machine(void) {
     uint32_t model,r800;
     if (argumentCount > 1) {
-        if (!_Number(1,&model) || !_Number(2,&r800) || model >= MSX_READY) { _Error("arguments",0);return; }
-        MSXSetModel((MSXMODEL)model);MSXSetR800(r800 != 0);
+        if (!_Number(1,&model) || !_Number(2,&r800) || model >= MSX_MODELS) { _Error("arguments",0);return; }
+        if (!MSXSetModel((MSXMODEL)model)) { _Error("its ROMs aren't there",0);return; }
+        MSXSetR800(r800 != 0);
     }
     _Reply("OK");_AddText(" %X",MSXGetModel());_AddText(" %X",MSXHasR800());
 }

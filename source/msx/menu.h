@@ -12,9 +12,10 @@
 #pragma once
 
 #include "common_module.h"
+#include "msx_module.h"
 
 #define MEN_COLUMNS     (40)
-#define MEN_ROWS        (20)
+#define MEN_ROWS        (24)
 
 void MENOpen(void);
 void MENClose(void);
@@ -25,4 +26,5 @@ const char *MENGetText(int row);                                                
 int MENGetSelected(void);                                                           // The row chosen
 
 void SETLoad(void);
+MSXMODEL SETGetModel(void);                                                         // The machine it has
 bool SETSave(void);                                                                 // false : they can't be

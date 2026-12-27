@@ -50,6 +50,7 @@ int msxPage3Primary;
 
 static MSXDEVICE romDevices[MAX_ROMS];                                              // The machine's system ROMs
 static int romCount = 0;
+static MSXDEVICE *mapper = NULL;                                                    // The memory mapper
 
 /**
  * @brief      Take every device out of the slots ; none expanded.
@@ -64,6 +65,7 @@ void MSXSlotsClear(void) {
     romCount = 0;
     primarySlots = 0;memset(secondarySlots,0,sizeof(secondarySlots));
     MSXRemap();
+    if (mapper != NULL) { free(mapper->data);free(mapper);mapper = NULL; }          // The last machine's (MSXRemap() may use it)
 }
 
 /**
@@ -92,7 +94,6 @@ MSXDEVICE *MSXSlotDevice(int primary,int secondary) {
  * @brief      Back to slot 0 everywhere, and reset each device.
  */
 void MSXSlotsReset(void) {
-    romCount = 0;
     primarySlots = 0;memset(secondarySlots,0,sizeof(secondarySlots));
     for (int p = 0;p < 4;p++) {
         for (int s = 0;s < 4;s++) {
@@ -158,7 +159,7 @@ void MSXRemap(void) {
         msxReadBase[page] = (msxReadPage[page] == NULL) ? NULL : msxReadPage[page] - page * 0x2000;
         msxWriteBase[page] = (msxWritePage[page] == NULL) ? NULL : msxWritePage[page] - page * 0x2000;
         if (page & 1) continue;
-        msxExtra[page >> 1] = (msxPageDevice[page] == NULL) ? 0 : msxPageDevice[page]->extra;
+        msxExtra[page >> 1] = (msxPageDevice[page] == NULL) ? 0 : msxPageDevice[page]->extra[page >> 1];
         if (msxExtra[page >> 1] != 0) msxAnyExtra = true;
     }
     z80.attention = true;
@@ -236,6 +237,8 @@ MSXDEVICE *MSXCreateRAM(const char *name,uint32_t size) {
     return d;
 }
 
+void MSXSlotExtra(MSXDEVICE *d,int extra) { memset(d->extra,extra,sizeof(d->extra)); }
+
 uint8_t *MSXDeviceRAM(MSXDEVICE *d) {
     return d->data;
 }
@@ -251,13 +254,14 @@ uint8_t *MSXDeviceRAM(MSXDEVICE *d) {
 //      mappers do).
 //
 
-static MSXDEVICE *mapper = NULL;
 static uint8_t mapperSegment[4];
 static int mapperSegments = 1;
+static bool mapperProtected;                                                        // The last 64K, in the turbo R's DRAM mode
 
 static void _MapperMap(MSXDEVICE *d,int page,uint8_t **rd,uint8_t **wr) {
     uint32_t seg = mapperSegment[page >> 1] & (mapperSegments - 1);
     *rd = *wr = d->data + seg * 0x4000 + (page & 1) * 0x2000;
+    if (mapperProtected && (int)seg >= mapperSegments - 4) *wr = msxDiscard;
 }
 
 static void _MapperReset(MSXDEVICE *d) {
@@ -277,7 +281,6 @@ static void _MapperOut(uint16_t port,uint8_t value) {
  * @brief      The memory mapper (one in the machine), 64K to 4096K (a power of 2).
  */
 MSXDEVICE *MSXCreateMapper(const char *name,int kilobytes) {
-    if (mapper != NULL) { free(mapper->data);free(mapper); }                        // The last machine's
     MSXDEVICE *d = calloc(1,sizeof(MSXDEVICE));
     d->name = name;d->map = _MapperMap;d->reset = _MapperReset;
     d->size = kilobytes * 1024;
@@ -287,7 +290,7 @@ MSXDEVICE *MSXCreateMapper(const char *name,int kilobytes) {
     #else
     d->data = calloc(1,d->size);
     #endif
-    mapperSegments = kilobytes / 16;
+    mapperSegments = kilobytes / 16;mapperProtected = false;
     mapper = d;
     _MapperReset(d);
     MSXIORegister(0xFC,4,_MapperIn,_MapperOut);
@@ -300,6 +303,19 @@ MSXDEVICE *MSXCreateMapper(const char *name,int kilobytes) {
 void MSXMapperClear(void) {
     if (mapper != NULL) memset(mapper->data,0,mapper->size);
 }
+
+int MSXMapperBlocks(void) { return mapperSegments * 2; }
+
+uint8_t *MSXMapperBlock(int block) {
+    return (mapper == NULL || block < 0 || block >= mapperSegments * 2) ? NULL : mapper->data + block * 0x2000;
+}
+
+void MSXMapperWriteBlock(int block,uint16_t offset,uint8_t v) {
+    uint8_t *p = MSXMapperBlock(block);
+    if (p != NULL && !(mapperProtected && block >= mapperSegments * 2 - 8)) p[offset] = v;
+}
+
+void MSXMapperProtect(bool on) { mapperProtected = on;MSXRemap(); }
 
 // *******************************************************************************************
 //

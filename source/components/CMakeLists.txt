@@ -15,7 +15,7 @@
 #
 # *******************************************************************************************
 
-set(LIBRARY_PARTS common display usb hid keyboard sound storage roms z80 vdp msx network control)
+set(LIBRARY_PARTS common display usb hid keyboard sound storage roms z80 vdp ym2413 msx network control)
 
 set(LIBRARY_SOURCES "")
 set(LIBRARY_INCLUDES include)

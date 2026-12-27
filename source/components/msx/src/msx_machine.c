@@ -31,11 +31,15 @@ uint64_t msxTimeCPU,msxTimeVideo,msxTimeOther,msxTimeDraw,msxTStates;
 bool msxR800 = false;
 
 static MSXMODEL model = MSX_MSX1;
+static bool ready = false;                                                          // There is a machine
 static bool useR800 = false;                                                        // The menu's : not the Z80
 static uint32_t frameCount = 0;
-static int lineCycles = MSX_LINE_CYCLES;                                            // CPU cycles a line
-static int cpuMultiplier = 1;                                                       // CPU clock / 3.58MHz (x2 : R800)
-static int cyclesOver = 0;                                                          // Run past the end of the last line
+static int lineCycles = MSX_LINE_CYCLES;                                            // CPU cycles a line : its speed
+static int lineDone = 0;                                                            // Run so far in this one
+static bool nextR800;                                                               // Changing processor, or speed, after this
+static int nextLineCycles;                                                          // instruction : see MSXSelectCPU()
+static Z80STATE otherCPU;                                                           // The turbo R's, that isn't running
+static bool firmware = false;                                                       // The menu's : Panasonic's own programs
 static uint64_t systemClock = 0;                                                    // 3.58MHz T-states, at the line's start
 static int frameLine = 0;
 static bool otherIRQ = false;
@@ -117,29 +121,61 @@ int Z80Execute(int cycles) { return Z80ExecuteInstructions(cycles); }
  * @return     CPU cycles into the line, at the start of the instruction being run.
  */
 static inline int _LineCycles(void) {
-    return cyclesOver + (msxR800 ? R800CyclesDone() : z80.elapsed);
+    return lineDone + (msxR800 ? R800CyclesDone() : z80.elapsed);
 }
 
 /**
- * @brief      Switch between the Z80 (3.58MHz) and the R800 (7.16MHz) : the turbo R.
+ * @brief      Change the processor, or its speed. It is done after the instruction being run.
+ *
+ * @param[in]  r800    The R800, not the Z80. Each has its own registers
+ * @param[in]  cycles  How many of its cycles there are in a line
  */
-void MSXSelectR800(bool r800) {
-    msxR800 = r800;
-    MSXSetCPUMultiplier(r800 ? 2 : 1);
+void MSXSelectCPU(bool r800,int cycles) {
+    nextR800 = r800;nextLineCycles = cycles;
+    z80.stop = z80.attention = (r800 != msxR800 || cycles != lineCycles);
+}
+
+/**
+ * @brief      Do that.
+ */
+static void _ChangeCPU(void) {
+    z80.stop = false;
+    lineDone = lineDone * nextLineCycles / lineCycles;
+    lineCycles = nextLineCycles;
+    if (nextR800 == msxR800) return;
+    msxR800 = nextR800;
+    Z80STATE was = z80;
+    z80 = otherCPU;otherCPU = was;
+    z80.irq = was.irq;z80.nmi = was.nmi;z80.totalCycles = was.totalCycles;z80.elapsed = 0;
+    memcpy(z80.breakAddress,was.breakAddress,sizeof(z80.breakAddress));
+    z80.breakEnabled = was.breakEnabled;z80.breakHit = was.breakHit;
+}
+
+/**
+ * @brief      Run the rest of the line.
+ */
+static void _RunLine(void) {
+    while (lineDone < lineCycles) {
+        const int done = Z80Execute(lineCycles - lineDone);
+        lineDone += done;msxTStates += done;z80.elapsed = 0;
+        if (!z80.stop) break;                                                       // (Or a breakpoint stopped it early.)
+        _ChangeCPU();
+    }
+    lineDone = (lineDone > lineCycles) ? lineDone - lineCycles : 0;
 }
 
 /**
  * @return     The system clock : 3.58MHz T-states since power on.
  */
 uint64_t MSXClock(void) {
-    return systemClock + _LineCycles() / cpuMultiplier;
+    return systemClock + _LineCycles() * MSX_LINE_CYCLES / lineCycles;
 }
 
 /**
  * @return     VDP clocks into the line, 0-1367.
  */
 int MSXLineClock(void) {
-    int c = _LineCycles() * 6 / cpuMultiplier;
+    int c = _LineCycles() * VDP_CLOCKS_LINE / lineCycles;
     return (c < VDP_CLOCKS_LINE) ? c : VDP_CLOCKS_LINE - 1;
 }
 
@@ -177,20 +213,17 @@ void MSXRunFrame(bool draw) {
         int displayLine = frameLine - MSX_FIRST_LINE - (VDPIsPAL() ? 25 : 0);
         VDPBeamLine(displayLine);
         MSXUpdateIRQ();
-        int want = lineCycles - cyclesOver;
-        int done = (want <= 0) ? 0 : Z80Execute(want);
-        cyclesOver = cyclesOver + done - lineCycles;
-        if (cyclesOver < 0) cyclesOver = 0;                                         // (A breakpoint stopped it early.)
-        systemClock += MSX_LINE_CYCLES;msxTStates += done;
+        _RunLine();
+        systemClock += MSX_LINE_CYCLES;
         uint64_t t1 = COMClockMicroseconds();
         TAPEUpdate();
-        SNDBufferLine();
+        if ((frameLine & 7) == 7) SNDCatchUp();
         uint64_t t2 = COMClockMicroseconds();
         if (displayLine >= 0 && displayLine < VDP_DISPLAY_LINES) VIDOutputLine(displayLine);
         uint64_t t3 = COMClockMicroseconds();
         msxTimeCPU += t1 - t0;msxTimeOther += t2 - t1;msxTimeVideo += t3 - t2;
     }
-    if (++frameCount % 60 == 0 && model != MSX_MSX1) RTCSave();
+    if (++frameCount % 60 == 0 && model != MSX_MSX1) { RTCSave();PANSave(); }
 }
 
 uint32_t MSXGetFrameCount(void) { return frameCount; }
@@ -228,16 +261,10 @@ const char *MSXModelName(MSXMODEL m) {
     return (m >= 0 && m < MSX_MODELS) ? names[m] : "?";
 }
 
+bool MSXIsReady(void) { return ready; }
+
 MSXMODEL MSXGetModel(void) {
     return model;
-}
-
-/**
- * @brief      Set the CPU's speed, as a multiple of 3.58MHz (the R800 is 2).
- */
-void MSXSetCPUMultiplier(int multiplier) {
-    cpuMultiplier = multiplier;
-    lineCycles = MSX_LINE_CYCLES * multiplier;
 }
 
 /**
@@ -249,13 +276,9 @@ void MSXSetOtherIRQ(bool on) {
 }
 
 /**
- * @brief      Set up the machine, and reset it.
- *
- * @param[in]  roms  Its system ROMs (SYSTEMROM's order)
- *
- * @return     false if it can't be.
+ * @brief      Set up what every machine has. MSXSetModel() is next.
  */
-bool MSXInitialise(const uint8_t *const *roms) {
+void MSXInitialise(void) {
     static bool once = false;
     if (!once) {
         once = true;
@@ -267,24 +290,44 @@ bool MSXInitialise(const uint8_t *const *roms) {
         DBGSetMachine(MSXPeek,_DebugInfo,_DebugReset);
         #endif
     }
-    MSXSetSystemROMs(roms);
-    return MSXSetModel(MSX_MSX1);
 }
 
+//
+//      An MSX1, 2 or 2+ can have the R800, which no real one did. The turbo R has both.
+//
 void MSXSetR800(bool on) { useR800 = on;MSXReset(true); }
-bool MSXHasR800(void) { return useR800; }
+bool MSXHasR800(void) { return (model >= MSX_TURBOR) ? model == MSX_TURBOR : useR800; }
+
+bool MSXWantsR800(void) { return useR800; }
+
+/**
+ * @brief      Panasonic's own programs in the MSX2+ and turbo R's ROM, that start before BASIC.
+ */
+void MSXSetFirmware(bool on) {
+    firmware = on;
+    if (ready && model >= MSX_MSX2PLUS) MSXSetModel(model);
+}
+bool MSXHasFirmware(void) { return firmware; }
 
 /**
  * @brief      Change the machine : its slots, devices and ROMs. Resets it.
+ *
+ * @return     false if a ROM it needs isn't there. The one there was goes on.
  */
 bool MSXSetModel(MSXMODEL newModel) {
+    if (MSXMissingROM(newModel) != NULL) {
+        LOG("The %s needs %s",MSXModelName(newModel),MSXMissingROM(newModel));
+        return false;
+    }
     MSXIOClear();
     MSXSlotsClear();
+    SNDClearSources();
+    if (!MSXLoadROMs(newModel)) return false;
     if (!MCHBuild(newModel)) {
         LOG("Cannot set up the %s",MSXModelName(newModel));
         return false;
     }
-    model = newModel;
+    model = newModel;ready = true;
     MSXCartridgesInsert();
     MSXReset(true);
     LOG("Machine : %s",MSXModelName(model));
@@ -295,15 +338,20 @@ bool MSXSetModel(MSXMODEL newModel) {
  * @brief      Reset the machine. A cold reset clears the RAM, as at power on.
  */
 void MSXReset(bool cold) {
+    if (!ready) return;
     if (cold) MCHClearRAM();
-    MSXSelectR800(useR800);
+    msxR800 = useR800 && model < MSX_TURBOR;
+    lineCycles = msxR800 ? MSX_LINE_CYCLES * 2 : MSX_LINE_CYCLES;
+    z80.stop = false;
     otherIRQ = false;
     MSXSlotsReset();
     VDPReset();
     PPIReset();
     PSGReset();
-    MCHReset(model);
-    Z80Reset();
+    FMReset();
+    MCHReset(model,cold);
+    Z80Reset();R800Reset();
     Z80SetIRQ(false);
-    cyclesOver = 0;
+    otherCPU = z80;
+    lineDone = 0;z80.elapsed = 0;
 }

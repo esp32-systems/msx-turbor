@@ -82,7 +82,7 @@ static inline int _PortWait(uint16_t port,uint32_t now) {
  */
 int R800ExecuteInstructions(int cyclesWanted) {
     r800DoneBefore = 0;
-    while (r800DoneBefore < cyclesWanted) {
+    while (r800DoneBefore < cyclesWanted && !z80.stop) {
         int part = cyclesWanted - r800DoneBefore;                                   // Up to the next refresh.
         int toRefresh = (int)(r800NextRefresh - r800Base);
         if (toRefresh < part) part = (toRefresh > 0) ? toRefresh : 0;
@@ -102,8 +102,9 @@ int R800ExecuteInstructions(int cyclesWanted) {
             z80.r++;
         }
     }
-    z80.elapsed = 0;
-    return r800DoneBefore;
+    const int all = r800DoneBefore;
+    r800DoneBefore = 0;z80.elapsed = 0;
+    return all;
 }
 
 /**

@@ -25,18 +25,12 @@
 #include "z80_debugger.h"
 #endif
 
-static ROMFILE romFiles[MSX_ROMS + 1] = {                                           // In /roms/msx (msx_local.h : SYSTEMROM)
-    { "msx1.rom",0x8000,NULL },                                                     // The MSX1, a Toshiba HX-10
-    { "msx2.rom",0x8000,NULL },                                                     // The MSX2, a Philips NMS 8250
-    { "msx2sub.rom",0x4000,NULL },
-    { "msx2disk.rom",0x4000,NULL },
-    { NULL,0,NULL }
-};
-
+static const char *const machineNames[MSX_MODELS] = { "msx1","msx2","msx2+","turbor","turbor-z80" };    // -machine's
 static const char *machineOption = NULL,*typeOption = NULL,*screenshot = NULL,*dumpFile = NULL;
 static const char *cartOption[2] = { NULL,NULL },*diskOption[2] = { NULL,NULL };
 static int framesOption = 0,typeAt = 300,speedOption = -1;
-static bool r800Option = false;
+static int memoryOption = 0;
+static bool r800Option = false,firmwareOption = false;
 #ifdef RUNTIME
 static const char *wavOption = NULL;                                                // -wav <file> : record the sound
 #endif
@@ -57,7 +51,9 @@ static void _Options(void) {
     for (int i = 0;i < COMArgumentCount();i++) {
         char *option = COMArgument(i),*value = COMArgument(i + 1);
         if (strcmp(option,"-r800") == 0) r800Option = true;
+        if (strcmp(option,"-firmware") == 0) firmwareOption = true;
         if (value == NULL) continue;
+        if (strcmp(option,"-memory") == 0) memoryOption = atoi(value);
         if (strcmp(option,"-machine") == 0) machineOption = value;
         if (strcmp(option,"-load") == 0) _LoadOption(value);
         if (strcmp(option,"-cart") == 0 || strcmp(option,"-carta") == 0) cartOption[0] = value;
@@ -92,12 +88,6 @@ static void _Unescape(char *out,const char *in,int size) {
  * @brief      Put in the media, and set it up, as the command line says.
  */
 static void _Setup(void) {
-    if (machineOption != NULL) {
-        if (strcasecmp(machineOption,"msx1") == 0) MSXSetModel(MSX_MSX1);
-        else if (strcasecmp(machineOption,"msx2") == 0) MSXSetModel(MSX_MSX2);
-        else LOG("There is no machine %s : it can be msx1 or msx2",machineOption);
-    }
-    if (r800Option) MSXSetR800(true);
     if (speedOption >= 0) MSXSetSpeed(speedOption);
     for (int i = 0;i < 2;i++) if (cartOption[i] != NULL) MSXInsertCartridge(i,cartOption[i]);
     for (int i = 0;i < 2;i++) if (diskOption[i] != NULL) MSXInsertDisk(i,diskOption[i]);
@@ -132,15 +122,33 @@ static bool _SaveMemory(void) {
 }
 
 /**
- * @brief      Get its ROMs, from the storage : it waits until they are all there.
+ * @brief      The machine to start : the command line's, else the settings', else the first one that has its ROMs.
+ */
+static MSXMODEL _FirstModel(void) {
+    MSXMODEL model = SETGetModel();
+    if (machineOption != NULL) {
+        for (int i = 0;i < MSX_MODELS;i++) if (strcasecmp(machineOption,machineNames[i]) == 0) return (MSXMODEL)i;
+        LOG("There is no machine %s : it can be msx1, msx2, msx2+, turbor or turbor-z80",machineOption);
+    }
+    for (int i = 0;i < MSX_MODELS && MSXMissingROM(model) != NULL;i++) if (MSXMissingROM((MSXMODEL)i) == NULL) model = (MSXMODEL)i;
+    return model;
+}
+
+/**
+ * @brief      Set up a machine. If it needs ROMs that aren't there, it waits until they all are.
  *
  * @return     false if they never will be, or it is being closed.
  */
-static bool _LoadROMs(void) {
-    CTLSetWaiting(true);
-    if (!ROMLoad("msx",romFiles,CTLUpdate)) return false;
-    CTLSetWaiting(false);
-    return true;
+static bool _StartMachine(MSXMODEL model) {
+    if (MSXMissingROM(model) != NULL) {
+        static ROMFILE needed[8];
+        for (int i = 0;(needed[i].name = MSXNeededROM(model,i,&needed[i].size)) != NULL;i++) { }
+        CTLSetWaiting(true);
+        if (!ROMLoad("msx",needed,CTLUpdate)) return false;
+        CTLSetWaiting(false);
+        for (int i = 0;needed[i].name != NULL;i++) ROMFree(&needed[i]);             // (It reads them itself.)
+    }
+    return MSXSetModel(model);
 }
 
 /**
@@ -153,14 +161,15 @@ int MAINPROGRAM(void) {
     HIDInitialise();
     SNDInitialise();
     STGInitialise();
-    if (!_LoadROMs()) return 1;
     static const CTLMENU menu = { MEN_ROWS,MEN_COLUMNS,MENIsOpen,MENGetSelected,MENGetText };
     CTLSetMenu(&menu);INPInitialise();
-    static const uint8_t *roms[MSX_ROMS];
-    for (int i = 0;i < MSX_ROMS;i++) roms[i] = romFiles[i].data;
-    if (!MSXInitialise(roms)) { LOG("There isn't the memory");return 1; }
-    SETLoad();
+    MSXInitialise();
     _Options();
+    SETLoad();
+    if (r800Option) MSXSetR800(true);
+    if (firmwareOption) MSXSetFirmware(true);
+    if (memoryOption > 0) MSXSetMemory(memoryOption);
+    if (!_StartMachine(_FirstModel())) return 1;
     _Setup();
     #ifdef CPU_DEBUGGER
     DBGSetIdle(CTLUpdate);                                                          // Commands work in the debugger too.

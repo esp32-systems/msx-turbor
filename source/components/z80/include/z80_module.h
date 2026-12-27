@@ -38,6 +38,7 @@ typedef struct _Z80State {
     bool        nmi;                                                                // NMI waiting (an edge)
     bool        attention;                                                          // The memory map or the interrupt has changed :
                                                                                     // it is to be looked at after this instruction
+    bool        stop;                                                               // Return after this instruction (with attention)
     int         elapsed;                                                            // Cycles run by this call, up to this
                                                                                     // instruction (when the machine is called)
     uint64_t    totalCycles;                                                        // T-states since it started

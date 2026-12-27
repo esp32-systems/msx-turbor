@@ -107,22 +107,10 @@ Scroll Lock stops the processor and shows the debugger : the code around PC, the
 
 ## Controlling it from the PC
 
-`source/scripts/control.py` controls the emulator, on the board over its USB-C cable or on the PC (`-r`, with the emulator started with `-control`). Run it alone for all the commands.
-
-| Command | |
-| --- | --- |
-| `ls`, `get`, `put`, `rm`, `mv`, `mkdir` | Files on the SD card |
-| `roms` | Put the ROMs on the SD card |
-| `cart`, `cartb`, `disk`, `diskb`, `in` | Put files in, and show what is in |
-| `machine [msx1\|msx2] [r800]` | Show the machine, or change it |
-| `type <text>`, `key <keys>`, `joy <player> <buttons>` | Type, press keys, or hold a joystick |
-| `menu`, `shot [file]` | What the menu shows ; save the display, as a PNG file |
-| `reset`, `pause`, `resume`, `run <frames>`, `speed [n]` | |
-| `regs`, `peek`, `poke`, `pages` | The registers, memory, and which slots are seen |
-| `bench`, `cores` | How fast it goes, and what each core is doing |
+`source/scripts/control.py` controls the emulator from a PC while it runs : the board, over its USB-C cable, or with `-r` the PC version, if that was started with `-control`. It copies files, starts programs, presses keys, takes pictures, reads and changes memory, and measures the speed. [control.md](control.md) has all its commands, as `-h` does.
 
 ```
-python3 source/scripts/control.py put game.rom games/
-python3 source/scripts/control.py cart /games/game.rom
-python3 source/scripts/control.py type 'print 6*7\n'
+control.py try game.rom         copy a cartridge to the SD card, and start it
+control.py type 'print 6*7\n'   type
+control.py shot                 save the display, as shot.png
 ```

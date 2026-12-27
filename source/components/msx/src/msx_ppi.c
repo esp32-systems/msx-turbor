@@ -136,8 +136,9 @@ static uint8_t _PPIIn(uint16_t port) {
 static void _PPIOut(uint16_t port,uint8_t value) {
     switch (port & 3) {
         case 0: MSXSetPrimarySlots(value);break;
-        case 2: portC = value;break;
+        case 2: SNDCatchUp();portC = value;break;
         case 3:
+            SNDCatchUp();
             if (value & 0x80) {                                                     // Mode : the outputs go to 0
                 portC = 0;
             } else {                                                                // One bit of port C

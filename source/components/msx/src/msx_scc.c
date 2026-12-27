@@ -29,23 +29,31 @@
 #include "msx_local.h"
 #include "sound_module.h"
 
+#define SCC_VOLUME      (448)                                                       // Beside the PSG's, in 256ths
+
 static int8_t wave[4][32];
 static uint16_t period[5];
 static uint8_t volume[5];
 static uint8_t enable;
 static uint32_t phase[5];                                                           // 32 samples, 16.16 fixed point
 static uint32_t clockStep;                                                          // Clocks a sample, 16.16
-static bool added = false;
 
-static int16_t _SCCSample(void) {
-    int mix = 0;
+static void KEEPINRAM(_SCCSound)(int32_t *output,int samples) {
     for (int c = 0;c < 5;c++) {
-        uint32_t p = period[c] + 1;
-        phase[c] = (phase[c] + clockStep / p) & ((32 << 16) - 1);
-        if (!(enable & (1 << c)) || period[c] < 9) continue;                        // (Too high to hear.)
-        mix += wave[c < 4 ? c : 3][phase[c] >> 16] * volume[c];
+        const uint32_t step = clockStep / (period[c] + 1);
+        uint32_t at = phase[c];
+        if (!(enable & (1 << c)) || period[c] < 9 || volume[c] == 0) {              // (Too high to hear.)
+            phase[c] = (at + step * samples) & ((32 << 16) - 1);
+            continue;
+        }
+        const int8_t *w = wave[c < 4 ? c : 3];
+        const int level = volume[c] * SCC_VOLUME;
+        for (int i = 0;i < samples;i++) {
+            at = (at + step) & ((32 << 16) - 1);
+            output[i] += (w[at >> 16] * level) >> 8;
+        }
+        phase[c] = at;
     }
-    return (int16_t)(mix / 2);
 }
 
 uint8_t SCCRead(uint16_t a) {
@@ -55,6 +63,7 @@ uint8_t SCCRead(uint16_t a) {
 }
 
 void SCCWrite(uint16_t a,uint8_t v) {
+    SNDCatchUp();
     a &= 0xFF;
     if (a < 0x80) { wave[a >> 5][a & 31] = (int8_t)v;return; }
     if (a >= 0xA0) return;
@@ -79,8 +88,6 @@ void SCCReset(void) {
  * @brief      The SCC is in use : add it to the sound.
  */
 void SCCEnable(void) {
-    if (added) return;
-    added = true;
     clockStep = (uint32_t)(((uint64_t)MSX_CLOCK_HZ << 16) / SNDGetSampleFrequency());
-    SNDBufferAddSource(_SCCSample);
+    SNDAddSource(_SCCSound);
 }

@@ -44,7 +44,7 @@ struct _MSXDevice {
     uint8_t *data;                                                                  // ROM / RAM, for the simple devices
     uint32_t size;
     uint16_t base;                                                                  // Where it starts (ROM)
-    uint8_t extra;                                                                  // The R800's extra cycles for each byte
+    uint8_t extra[4];                                                               // The R800's extra cycles for each byte, by 16K
 };
 
 extern uint8_t *msxEmpty;                                                           // 8K of $FF : nothing there
@@ -64,6 +64,11 @@ MSXDEVICE *MSXCreateROM(const char *name,const uint8_t *data,uint32_t size,uint1
 MSXDEVICE *MSXCreateRAM(const char *name,uint32_t size);                            // Plain RAM, from the top down
 MSXDEVICE *MSXCreateMapper(const char *name,int kilobytes);                         // Memory mapper RAM ($FC-$FF)
 void MSXMapperClear(void);
+uint8_t *MSXMapperBlock(int block);                                                 // 8K of its RAM, NULL if there isn't so much
+int MSXMapperBlocks(void);
+void MSXMapperWriteBlock(int block,uint16_t offset,uint8_t v);                      // (Unless it is protected)
+void MSXMapperProtect(bool on);                                                     // The last 64K can't be written to
+void MSXSlotExtra(MSXDEVICE *device,int extra);                                     // Set extra, for all of it
 uint8_t *MSXDeviceRAM(MSXDEVICE *d);
 
 // *******************************************************************************************
@@ -88,13 +93,17 @@ void MSXOut(uint16_t port,uint8_t value);
 
 #define MSX_CLOCK_HZ        (3579545)                                               // The Z80's clock
 #define MSX_LINE_CYCLES     (228)                                                   // Z80 T-states a line (1368 VDP clocks / 6)
+#define MSX_FAST_LINE_CYCLES (MSX_LINE_CYCLES * 3 / 2)                              // At 5.37MHz
+#define MSX_ROM_EXTRA       (1)                                                     // The R800's extra cycles : the machine's ROMs
+#define MSX_CART_EXTRA      (2)                                                     // and its cartridges
 #define MSX_FIRST_LINE      (11)                                                    // Frame line shown as display line 0.
 
 uint64_t MSXClock(void);                                                            // Z80 T-states (3.58MHz) since power on,
                                                                                     // whatever the CPU : the system's clock.
 int MSXLineClock(void);                                                             // VDP clocks into the line (0-1367)
 void MSXUpdateIRQ(void);                                                            // Work out the INT line again.
-extern bool msxR800;                                                                // The R800 is running (turbo R)
+void MSXSelectCPU(bool r800,int lineCycles);                                        // From the next instruction
+extern bool msxR800;                                                                // The R800 is running
 
 // *******************************************************************************************
 //
@@ -113,11 +122,16 @@ uint8_t PPIJoystick(int port);                                                  
                                                                                     // (up,down,left,right,A,B)
 void PSGInitialise(bool japanese);                                                  // AY-3-8910 ($A0-$A2)
 void PSGReset(void);
-int16_t PSGSample(void);                                                            // The next sample (at the output rate)
 
-void SNDBufferInitialise(void);                                                     // The sound, a line at a time.
-void SNDBufferLine(void);                                                           // A line's worth of samples.
-void SNDBufferSetRate(int linesPerSecond);
+//
+//      The sound (msx_sound.c). A source adds n samples, at the output's rate, to mix. Whatever changes a
+//      sound calls SNDCatchUp() first, which makes it all as far as now.
+//
+typedef void (*SOUNDSOURCE)(int32_t *mix,int n);
+void SNDBufferInitialise(void);
+void SNDClearSources(void);                                                         // A new machine : none
+void SNDAddSource(SOUNDSOURCE source);                                              // (Once each)
+void SNDCatchUp(void);
 
 void VIDInitialise(void);                                                           // The VDP's lines on the display
 void VIDOutputLine(int line);                                                       // Display line 0-239.
@@ -131,12 +145,40 @@ bool TAPEInput(void);                                                           
 void TAPEUpdate(void);                                                              // Once a line.
 void TAPETrap(void);                                                                // ED FE, in the BIOS's tape routines
 
-typedef enum { ROM_MSX1,ROM_MSX2,ROM_MSX2SUB,ROM_MSX2DISK } SYSTEMROM;
-#define ROM_BIOS_SIZE       (0x8000)                                                // The first two
-#define ROM_OTHER_SIZE      (0x4000)                                                // and the others
-const uint8_t *MSXSystemROM(SYSTEMROM rom);                                         // One of them, in quick RAM if there is room
-void MSXSetSystemROMs(const uint8_t *const *roms);
-void MSXSystemROMsRelease(void);                                                    // (The machine has gone.)
+typedef enum {                                                                      // msx_roms.c has what they are
+    ROM_MSX1,ROM_MSX2,ROM_MSX2SUB,ROM_MSX2DISK,
+    ROM_MSX2P,ROM_MSX2PSUB,ROM_MSX2PDISK,ROM_MSX2PFM,ROM_MSX2PKANJI,ROM_MSX2PFIRM,
+    ROM_KANJI,ROM_TURBOR,ROM_COUNT
+} SYSTEMROM;
+bool MSXLoadROMs(MSXMODEL model);
+const uint8_t *MSXSystemROM(SYSTEMROM rom);                                         // One of them, or NULL
+uint8_t *MSXSystemROMCopy(SYSTEMROM rom);                                           // The same, to be changed
+uint32_t MSXSystemROMSize(SYSTEMROM rom);
+
+int32_t MSXFileSize(const char *name);                                              // -1 if it isn't there
+bool MSXLoadInto(const char *name,uint8_t *data,uint32_t size);                     // A file that may not be there
+#ifdef RUNTIME
+#define MSX_OWN_DIRECTORY   ""
+#else
+#define MSX_OWN_DIRECTORY   "/msx/"                                                 // The rest of the card is for other things.
+#endif
+#define MSX_PATH_SIZE       (1100)
+
+void FMInitialise(void);                                                            // MSX-MUSIC : the YM2413 on $7C, $7D (msx_fm.c)
+void FMReset(void);
+void FMWrite(uint16_t port,uint8_t value);                                          // Its ports
+
+MSXDEVICE *PANCreateFirmware(const uint8_t *rom,uint32_t size,bool mirrored,const char *name);   // msx_panasonic.c
+void PANInitialisePorts(bool canBeFast);
+void PANReset(void);
+void PANSave(void);
+void KANInitialise(const uint8_t *rom);                                             // The kanji ROM ($D8-$DB)
+void KANInitialiseSystem(bool isFlipped);                                           // $F3-$F5
+void KANReset(bool cold);
+void TRBInitialise(void);                                                           // msx_turbor.c
+void TRBInsertROMs(const uint8_t *rom);
+void TRBReset(bool asZ80);
+
 int R800ExecuteInstructions(int cycles);                                            // msx_r800.c
 int R800CyclesDone(void);
 void R800Reset(void);
@@ -165,6 +207,7 @@ void DSKWriteBack(MSXDRIVE *d,uint32_t offset,uint32_t size);                   
 
 MSXDEVICE *WD2793Create(const uint8_t *rom,uint32_t romSize);                       // Philips style disk interface
 void WD2793Reset(void);
+MSXDEVICE *TC8566Create(const uint8_t *rom,uint32_t size);                          // Panasonic's
 
 // *******************************************************************************************
 //
@@ -173,5 +216,3 @@ void WD2793Reset(void);
 // *******************************************************************************************
 
 void MSXCartridgesInsert(void);                                                     // Into the machine's slots
-typedef int16_t (*SOUNDSOURCE)(void);
-void SNDBufferAddSource(SOUNDSOURCE source);                                        // Another sound (at the output rate)
