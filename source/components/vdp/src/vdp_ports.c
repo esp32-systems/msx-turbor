@@ -257,7 +257,7 @@ static uint8_t _VDPReadStatusRegister(int reg) {
             VDP_UNLOCK(save);
             break;
         case 2:                                                                     // TR VR HR BD 1 1 EO CE
-            v = 0x80 | 0x0C |                                                       // Transfers are instant, so TR is always set.
+            v = (vdp.commandRunning ? 0x80 : 0) | 0x0C |                            // TR : only when a command wants a byte, or has one
                 (_VDPVerticalRetrace() ? 0x40 : 0) |
                 (_VDPHorizontalRetrace() ? 0x20 : 0) |
                 (vdp.borderDetected ? 0x10 : 0) |

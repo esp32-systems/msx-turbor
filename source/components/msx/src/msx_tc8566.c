@@ -38,7 +38,6 @@
 #define SR1_NO_ID       (0x01)
 #define SR1_PROTECTED   (0x02)
 #define SR1_NO_DATA     (0x04)
-#define SR1_END         (0x80)
 
 typedef enum { IDLE,COMMAND,READING,WRITING,FORMATTING,RESULT } PHASE;
 
@@ -95,8 +94,9 @@ static void _SectorDone(void) {
     const PHASE was = phase;
     if (was == WRITING) DSKWriteBack(_Drive(),dataOffset,SECTOR_SIZE);
     if (command[4]++ != command[6]) { _Sector(was);return; }
-    command[4] = 1;command[2]++;                                                    // (Nobody ended it, so it says so.)
-    _Result(SR0_FAILED,SR1_END);
+    command[4] = 1;command[2]++;
+    _Result(0,0);                                                                   // (The chip would wait here a little for it to be
+                                                                                    // ended, as the ROM does next, or give an error.)
 }
 
 /**
@@ -229,12 +229,13 @@ static uint8_t _Status(void) {
 static void _Map(MSXDEVICE *d,int page,uint8_t **rd,uint8_t **wr) {
     *rd = msxEmpty;*wr = msxDiscard;
     if (page == 2) *rd = (uint8_t *)diskROM + romBank * 0x4000;
-    if (page == 3) { *rd = NULL;*wr = NULL; }                                       // With the registers
+    if (page == 3 || page == 5) { *rd = NULL;*wr = NULL; }                          // With the registers, which are at $BFF0 too
 }
 
-static uint8_t _Peek(MSXDEVICE *d,uint16_t a) { return diskROM[romBank * 0x4000 + (a & 0x3FFF)]; }
+static uint8_t _Peek(MSXDEVICE *d,uint16_t a) { return (a >= 0x8000) ? 0xFF : diskROM[romBank * 0x4000 + (a & 0x3FFF)]; }
 
-static uint8_t _Read(MSXDEVICE *d,uint16_t a) {
+static uint8_t _Read(MSXDEVICE *d,uint16_t address) {
+    const uint16_t a = (address & 0x3FFF) | 0x4000;
     if (a >= 0x7FF0 && diskBanks > 1) {
         if (a == 0x7FF0) return romBank;
         if (a == 0x7FF1) {
@@ -245,10 +246,11 @@ static uint8_t _Read(MSXDEVICE *d,uint16_t a) {
     }
     if (a == registers + 2) return _Status();
     if (a == registers + 3) return _DataIn();
-    return _Peek(d,a);
+    return _Peek(d,address);
 }
 
-static void _Write(MSXDEVICE *d,uint16_t a,uint8_t v) {
+static void _Write(MSXDEVICE *d,uint16_t address,uint8_t v) {
+    const uint16_t a = (address & 0x3FFF) | 0x4000;
     if (a == 0x7FF0 && diskBanks > 1) { romBank = v & (diskBanks - 1);MSXRemap(); }
     if (a == registers) {
         driveReg = v;
