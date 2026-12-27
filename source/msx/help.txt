@@ -1,11 +1,14 @@
-  -machine <m>        msx1 or msx2 (the last one the menu chose ; at first msx1)
-  -r800               the R800 processor, not the Z80
-  -load <file>        a cartridge or a disk, as its extension says
-  -cart <file>        cartridge A (.rom) ; -cartb cartridge B
+  -machine <m>        msx1, msx2, msx2+, turbor or turbor-z80 (the last one the menu chose)
+  -r800               the R800 processor, not the Z80 (a turbo R has both)
+  -memory <K>         more memory : 128 to 4096 (not the MSX1)
+  -firmware           start the Panasonic's own programs, not BASIC (MSX2+ and turbo R)
+  -load <file>        a cartridge, a disk or a tape, as its extension says
+  -cart <file>        cartridge A (.rom, or fmpac, scc+ or rs232) ; -cartb cartridge B
   -disk <image>       disk A: (720K or 360K .dsk) ; -diskb drive B:
+  -tape <file>        a tape (.cas or .wav) ; -realtape loads it at the real speed
   -speed <n>          run at n times the speed (1-16) ; 0, or max, is flat out
   -type <text>        type it once started : \n is RETURN
-  -typeat <n>         at frame n (default 300 ; an MSX2 needs 700)
+  -typeat <n>         at frame n (default 300 ; the others need 700)
   -frames <n>         run for n frames, then close
   -screenshot <file>  save the display, as a PPM file on the PC, when it closes
   -dump <file>        save memory as the processor sees it, 64K, when it closes

@@ -57,6 +57,8 @@ jobs:
           cmake --build sdl -j4 && cmake --install sdl
       - name: Build
         run: CMAKE_PREFIX_PATH="$HOME/sdl" make -C source/msx emulator
+      - name: Test it
+        run: python3 source/tests/msx/run.py
       - name: Put it together
         run: |
           mkdir -p out && cp build/msx LICENSE NOTICE documents/{enhancements,install,limits,roms,todo,usage,validation}.md out/

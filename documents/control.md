@@ -33,6 +33,8 @@ Numbers are in hex (`$` or `0x` may go before them, `#` for decimal), but counts
 | `cart [a \| b] [name \| -]` | what is in the two cartridge slots, or change it, and restart |
 | `disk [drive] [name \| -]` | what is in the drives (a b), or change it |
 | `eject [drive]` | take a disk out |
+| `tape [name \| -]` | what tape is in and where it is, or change it |
+| `rewind` | the tape |
 
 ## The machine
 
@@ -46,7 +48,7 @@ Numbers are in hex (`$` or `0x` may go before them, `#` for decimal), but counts
 | `speed [n]` | show or set the speed : 1-16 times, 0 flat out |
 | `bench [seconds]` | run flat out for a time (default 10) : its speed |
 | `cores [seconds] [speed]` | what each core is doing (default : 10 seconds, real speed) |
-| `machine [msx1\|msx2] [r800]` | show the machine, or change it, and reset |
+| `machine [msx1\|msx2\|msx2+\|turbor\|turbor-z80] [r800]` | show the machine, or change it, and reset. A turbo R has both processors |
 | `sound` | what was played in the last 10ms |
 
 ## Memory and registers

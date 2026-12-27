@@ -2,6 +2,18 @@
 
 Newest first.
 
+## Not released yet
+
+- **`control.py` is the same in every one of these emulators.** What is only for this one is in `machine.py`, beside it. All the commands are in `documents/control.md`. Some have changed : `run` takes its frames in decimal. It can `try` a file from the PC, and `shot` takes PNG or PPM.
+- **The MSX2+**, a Panasonic FS-A1WX, **and the turbo R**, a Panasonic FS-A1ST. Each has all of the real one's parts : the YJK pictures and scrolling, MSX-MUSIC, kanji, the turbo R's two processors, PCM and MSX-DOS 2, and the Panasonics' own programs. They need more ROMs (`../roms.md`). Only those of the machine that is chosen are asked for.
+- **The R800 keeps up on the board.** It is about twice as quick as it was there, so a busy program with it now takes about half of the processor, when it was too much for it.
+- **Tapes** : `.cas` and `.wav`, loaded quickly or as a real one is. A program's own loader is quick as well. BASIC can save.
+- **Every common kind of cartridge**, with battery memory in a file. The FM-PAC, Konami's sound cartridge and MSX-DOS 2 as well.
+- **The RS-232**, on the UEXT connector, or a TCP port on the PC.
+- **More memory** can be chosen, up to 4096K.
+- **The SCC is as loud as it should be**, beside the PSG. It was much too quiet.
+- **Tests of its own**, `source/tests/msx/run.py`, which GitHub runs.
+
 ## 26th December 2026 : version 1.1
 
 - **The board's green LED flashes while something loads.**

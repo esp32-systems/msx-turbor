@@ -54,9 +54,12 @@ static int _Memory(int kilobytes) { return (extraMemory > kilobytes) ? extraMemo
 /**
  * @brief      Have more memory than the real machine. It is built again.
  *
- * @param[in]  kilobytes  How much, a power of 2 up to 4096, or 0 for what it has
+ * @param[in]  kilobytes  How much, made up to a power of 2, up to 4096, or 0 for what it has
  */
 void MSXSetMemory(int kilobytes) {
+    int power = 0;
+    if (kilobytes > 0) for (power = 64;power < kilobytes && power < 4096;) power *= 2;
+    kilobytes = power;
     if (kilobytes == extraMemory) return;
     extraMemory = kilobytes;
     if (MSXIsReady() && builtModel != MSX_MSX1) MSXSetModel(builtModel);

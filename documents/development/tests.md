@@ -2,6 +2,7 @@
 
 | Test | |
 | --- | --- |
+| `python3 source/tests/msx/run.py` | The processors, memory, video, sound, cartridges, tapes, keys and RS-232, with ROMs of its own, then each machine's BASIC if its ROMs are there. Half a minute. GitHub runs it too |
 | `make -C source/tests/vdp` | The V9958 against openMSX, 945 tests. 20 to 30 minutes, as openMSX runs at the real speed |
 | `source/tests/r800/run.sh` | The R800's timing against openMSX's turbo R, 878 tests. A few minutes |
 
@@ -11,7 +12,7 @@ To see that a change has altered nothing, run some programs before and after, an
 build/msx -headless -storage disks -machine msx2 -speed 0 -typeat 700 -type 'print 6*7\n' -frames 1500 -screenshot 1.ppm -dump 1.mem -wav 1.wav
 ```
 
-It is the same every time, but for the time of files written to a disk. Take away `nms8250.cmos` first, as an MSX2 starts a little differently once it is there. Eight can be run at once, and take a second.
+It is the same every time, but for the time of files written to a disk. Take away the `.cmos` files first, as an MSX2 starts a little differently once it is there. Eight can be run at once, and take a second.
 
 `python3 source/scripts/control.py -r` tries everything else, with the emulator started with `-control`.
 
