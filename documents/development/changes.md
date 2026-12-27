@@ -2,7 +2,7 @@
 
 Newest first.
 
-## Not released yet
+## 27th December 2026 : version 1.2
 
 - **`control.py` is the same in every one of these emulators.** What is only for this one is in `machine.py`, beside it. All the commands are in `documents/control.md`. Some have changed : `run` takes its frames in decimal. It can `try` a file from the PC, and `shot` takes PNG or PPM.
 - **The MSX2+**, a Panasonic FS-A1WX, **and the turbo R**, a Panasonic FS-A1ST. Each has all of the real one's parts : the YJK pictures and scrolling, MSX-MUSIC, kanji, the turbo R's two processors, PCM and MSX-DOS 2, and the Panasonics' own programs. They need more ROMs (`../roms.md`). Only those of the machine that is chosen are asked for.
