@@ -367,6 +367,7 @@ static void _Statistics(void) {
     _Reply("OK");
     _AddHex64(COMClockMicroseconds());_AddHex64(msxTStates);_AddHex64(msxTimeCPU + msxTimeVideo + msxTimeOther);
     _AddText(" %X",MSXGetFrameCount());_AddText(" %X",MSXGetFramesDrawn());_AddText(" %X",COMGetFreeSystemMemory());
+    _AddText(" %X",MSXFrameLines() * 228 * 1000 / 3580);                                // How long a frame should be, in us : 50 or 60Hz
 }
 
 static void _Profile(void) {

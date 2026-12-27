@@ -2,6 +2,10 @@
 
 Newest first.
 
+## Not released yet
+
+- **`control.py cores`** says how fast a 50Hz machine is beside a real one. It thought that all of them were 60Hz.
+
 ## 27th December 2026 : version 1.2
 
 - **`control.py` is the same in every one of these emulators.** What is only for this one is in `machine.py`, beside it. All the commands are in `documents/control.md`. Some have changed : `run` takes its frames in decimal. It can `try` a file from the PC, and `shot` takes PNG or PPM.
