@@ -49,7 +49,11 @@ static int extraMemory = 0;                                                     
 /**
  * @return     The size of a mapper which has some memory in the real machine.
  */
-static int _Memory(int kilobytes) { return (extraMemory > kilobytes) ? extraMemory : kilobytes; }
+static int _Memory(int kilobytes) {
+    const int most = (builtModel >= MSX_TURBOR) ? 2048 : 4096;                      // A turbo R doesn't start with 4096K
+    const int k = (extraMemory > kilobytes) ? extraMemory : kilobytes;
+    return (k > most) ? most : k;
+}
 
 /**
  * @brief      Have more memory than the real machine. It is built again.

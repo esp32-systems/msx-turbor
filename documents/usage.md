@@ -23,7 +23,7 @@ Options go after `ARGS=`, in quotes : `make -C source/msx run ARGS="-machine msx
 | --- | --- |
 | `-machine <m>` | `msx1`, `msx2`, `msx2+`, `turbor`, or `turbor-z80`, a turbo R that starts with its Z80. Without it, the last one the menu chose, and at first an MSX1 |
 | `-r800` | Use the turbo R's processor, the R800, instead of the Z80. A turbo R has both |
-| `-memory <K>` | More memory than the machine had : 128 to 4096. Not the MSX1 |
+| `-memory <K>` | More memory than the machine had : 128 to 4096 (a turbo R stops at 2048). Not the MSX1 |
 | `-firmware` | Start the Panasonic's own programs (a word processor, and so on), not BASIC. Only the MSX2+ and turbo R |
 | `-load <file>` | Put in a cartridge, a disk or a tape, as its extension says |
 | `-cart <file>`, `-cartb <file>` | Put a cartridge in slot A, or B. `fmpac`, `scc+` and `rs232` are ones it has : see below |

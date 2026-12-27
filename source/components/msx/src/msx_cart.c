@@ -642,7 +642,7 @@ static int _Guess(CARTRIDGE *c,uint32_t size,uint32_t crc) {
     for (size_t i = 0;i < sizeof(known) / sizeof(known[0]);i++) if (known[i].crc == crc) return known[i].type;
     if (size == 0x10000 && _RomHas(c,0x4018,0x4020,"PAC2")) return TYPE_FMPAC;
     if (size == 0x10000 && _RomHas(c,0x18,0x20,"PAC2")) return TYPE_FMPAC;
-    if (size == 0x10000 && _RomHas(c,0,0x10000,"MSX-DOS 2")) return TYPE_DOS2;
+    if (size == 0x10000 && _RomHas(c,0,0x4000,"MSX-DOS kernel")) return TYPE_DOS2;
     if (size == 0x4000 && _RomHas(c,0,0x4000,"COMINI")) return TYPE_RS232;
     if (size <= 0x10000) return TYPE_PLAIN;
     for (size_t i = 0;i < sizeof(others) / sizeof(others[0]);i++) {

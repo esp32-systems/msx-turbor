@@ -9,6 +9,8 @@ What isn't emulated, or isn't exactly.
 - **When it is late**, it doesn't draw every frame. The sprites' flags are still worked out on those, so collisions aren't missed.
 - **The MSX1 has no disk drives.**
 - **Disks** are only plain `.dsk` images, so programs with a protected disk don't run. Disks can't be formatted.
+- **A turbo R has 2048K at most**, as its own system doesn't start with 4096K here.
+- **A few programs don't run** : `validation.md` has those that are known.
 - **A turbo R's microphone** hears nothing. What its programs play (PCM) is heard.
 
 ## The processors
