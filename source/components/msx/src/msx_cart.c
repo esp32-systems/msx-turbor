@@ -100,7 +100,14 @@ static void _PlainLayout(CARTRIDGE *c) {
         return;
     }
     int start = 0x4000;
-    if (size == 0x8000 && !header0 && header1) start = 0;
+    if (size == 0x8000) {                                                           // Where the header with something in it points
+        const uint8_t *h = c->rom + (header0 ? 0 : 0x4000);
+        uint16_t to = h[2] | (h[3] << 8);                                           // (A program, or else BASIC)
+        if (to == 0) to = h[8] | (h[9] << 8);
+        if (header0 && to != 0 && to < 0x4000) start = 0;
+        if (!header0 && header1 && to < 0x8000) start = 0;                          // (The header is at $4000, not $8000.)
+        for (int p = 0;p < 8;p++) c->page[p] = c->rom + ((p * 0x2000 - start) & 0x7FFF);   // Mirrored
+    }
     if (size == 0xC000 && !header0) start = 0;
     if (size >= 0x10000) start = 0;
     for (uint32_t a = 0;a < size && start + a < 0x10000;a += 0x2000) c->page[(start + a) >> 13] = c->rom + a;
@@ -181,6 +188,12 @@ static void _WriteASCII16SRAM(CARTRIDGE *c,uint16_t a,uint8_t v) {
     else if (a >= 0x7000 && a < 0x7800) _SetBank16(c,4,bank);
     else if (a >= 0x8000) _WriteSRAM(c,a,v);
 }
+
+//
+//      Copied games often have these : writing anywhere in a page sets it.
+//
+static void _WriteAny16(CARTRIDGE *c,uint16_t a,uint8_t v) { if (a >= 0x4000) _SetBank16(c,(a >> 14) * 2,v * 2); }
+static void _WriteAny8(CARTRIDGE *c,uint16_t a,uint8_t v) { if (a >= 0x4000) _SetBank(c,a >> 13,v); }
 
 static void _WriteRType(CARTRIDGE *c,uint16_t a,uint8_t v) {
     if (a >= 0x7000 && a < 0x8000) _SetBank16(c,4,(v & ((v & 0x10) ? 0x17 : 0x1F)) * 2);
@@ -295,7 +308,7 @@ static uint8_t _ReadSound(CARTRIDGE *c,uint16_t a) {
 
 enum { TYPE_PLAIN,TYPE_KONAMI,TYPE_KONAMISCC,TYPE_ASCII8,TYPE_ASCII16,TYPE_ASCII8SRAM2,TYPE_ASCII8SRAM8,TYPE_KOEI,TYPE_WIZARDRY,
        TYPE_ASCII16SRAM2,TYPE_ASCII16SRAM8,TYPE_RTYPE,TYPE_MAJUTSUSHI,TYPE_SYNTHESIZER,TYPE_GAMEMASTER2,TYPE_CROSSBLAIM,
-       TYPE_HARRYFOX,TYPE_SUPERLODE,TYPE_HALNOTE,TYPE_DOS2,TYPE_FMPAC,TYPE_SOUND,TYPE_RS232,TYPE_COUNT };
+       TYPE_HARRYFOX,TYPE_SUPERLODE,TYPE_HALNOTE,TYPE_DOS2,TYPE_FMPAC,TYPE_SOUND,TYPE_RS232,TYPE_ANY16,TYPE_ANY8,TYPE_COUNT };
 
 static const CARTTYPE cartTypes[TYPE_COUNT] = {
     { "plain",                  "[plain]",      _WritePlain,        { 0,1,2,3 } },
@@ -321,6 +334,8 @@ static const CARTTYPE cartTypes[TYPE_COUNT] = {
     { "FM-PAC",                 "[fmpac]",      _WriteFMPAC,        { 0,1,NOTHING,NOTHING },0x2000,0x08 },
     { "Konami's sound cartridge","[scc+]",      _WriteSound,        { 0,1,2,3 },0,0x30 },
     { "RS-232",                 "[rs232]",      _WritePlain,        { 0,1,NOTHING,NOTHING } },
+    { "any 16K",                "[any16]",      _WriteAny16,        { 0,1,0,1 } },
+    { "any 8K",                 "[any8]",       _WriteAny8,         { 0,1,2,3 } },
 };
 
 #define IS(c,t)     ((c)->type == &cartTypes[t])
@@ -412,12 +427,12 @@ static uint32_t _CRC32(const uint8_t *data,uint32_t size) {
 static const struct { uint32_t crc;uint8_t type; } known[] = {
     { 0xBE1B1570,TYPE_ASCII8 },                                                     // Ys II (ROM conversion, 2MB)
     { 0xCE82DC37,TYPE_KONAMISCC },                                                  // A.E. 1983
-    { 0xA1243BC9,TYPE_ASCII16 },                                                    // AcroJet 1988
+    { 0xA1243BC9,TYPE_ANY16 },                                                      // AcroJet 1988
     { 0xF19847BE,TYPE_ASCII8 },                                                     // Activision Gamecase 2002
     { 0xBCF03D8B,TYPE_ASCII8 },                                                     // American Soccer 1987
     { 0xE8C06841,TYPE_ASCII8 },                                                     // American Soccer 1987
     { 0x9D52E677,TYPE_ASCII8 },                                                     // American Soccer 1987
-    { 0xC96106F2,TYPE_ASCII16 },                                                    // Andorogynus 1988
+    { 0xC96106F2,TYPE_ANY16 },                                                      // Andorogynus 1988
     { 0x037D1ED8,TYPE_KONAMISCC },                                                  // Antarctic Adventure - European Version 1984
     { 0xF3E0F940,TYPE_KONAMISCC },                                                  // Antarctic Adventure - European Version 1984
     { 0x846D9863,TYPE_KONAMISCC },                                                  // Arkanoid II - Revenge of Doh 1987
@@ -445,7 +460,7 @@ static const struct { uint32_t crc;uint8_t type; } known[] = {
     { 0x30B80F17,TYPE_ASCII16 },                                                    // Dragon Slayer 3 - Romancia. Dragon Slayer Jr 1987
     { 0xC060D5D7,TYPE_KONAMI },                                                     // Dragon Slayer 4 - Drasle Family 1987
     { 0xC138944F,TYPE_KONAMI },                                                     // Dragon Slayer 4 - Drasle Family 1987
-    { 0x20A68728,TYPE_KONAMI },                                                     // Druid 1987
+    { 0x20A68728,TYPE_ANY8 },                                                       // Druid 1987
     { 0x4D310554,TYPE_ASCII16 },                                                    // Dustin 1987
     { 0x5FD839D2,TYPE_ASCII8 },                                                     // Eggerland Mystery 2. Meikyushinwa. Labyrinth Myth 1986
     { 0xA8E9AC9B,TYPE_ASCII8SRAM2 },                                                // Elslid. Erenubu. Eagle War 1988
@@ -491,7 +506,7 @@ static const struct { uint32_t crc;uint8_t type; } known[] = {
     { 0x881B3849,TYPE_KOEI },                                                       // Inindo Datou Nobunaga. Way of the Ninja 1991
     { 0x8BC34DCA,TYPE_KOEI },                                                       // Ishin no Arashi. Storm of the Meiji Restoration 1989
     { 0xF26A017A,TYPE_KONAMI },                                                     // King Kong 2 1986
-    { 0x92ED23A9,TYPE_ASCII16 },                                                    // King s Knight 1986
+    { 0x92ED23A9,TYPE_ANY16 },                                                      // King s Knight 1986
     { 0x845A8F41,TYPE_KONAMISCC },                                                  // King s Valley II - The Seal of El Giza 1988
     { 0x9BDE6C41,TYPE_KONAMISCC },                                                  // King s Valley II - The Seal of El Giza 1988
     { 0x167A53DA,TYPE_ASCII8SRAM2 },                                                // Kisei 1987
@@ -509,9 +524,9 @@ static const struct { uint32_t crc;uint8_t type; } known[] = {
     { 0x2753E37F,TYPE_ASCII8 },                                                     // Lunar Ball 1985
     { 0x1B10CF79,TYPE_ASCII8 },                                                     // MSX Eiwajiten. MSX English-Japanese Dictionary 1988
     { 0xF87BD172,TYPE_ASCII8 },                                                     // Mad Rider 1987
-    { 0x2CC1377E,TYPE_ASCII16 },                                                    // Magunam. Kiki Ippatsu. Magnum Prohibition 1931
+    { 0x2CC1377E,TYPE_ANY16 },                                                      // Magunam. Kiki Ippatsu. Magnum Prohibition 1931
     { 0x7A76D87F,TYPE_KONAMISCC },                                                  // Maison Ikkoku 1987
-    { 0x71090ADF,TYPE_ASCII16 },                                                    // Makaijima - Higemaru 1987
+    { 0x71090ADF,TYPE_ANY16 },                                                      // Makaijima - Higemaru 1987
     { 0x13E8A740,TYPE_KONAMISCC },                                                  // Mejon 19xx - b
     { 0xC92B5E3F,TYPE_KONAMISCC },                                                  // Metal Gear 2 - Solid Snake 1990
     { 0xDE64E81C,TYPE_ASCII8 },                                                     // Metal Gear 2 - Solid Snake 1990
@@ -521,7 +536,7 @@ static const struct { uint32_t crc;uint8_t type; } known[] = {
     { 0x653F1C73,TYPE_KOEI },                                                       // Nobunaga no Yabou - Zenkoku Han 1987
     { 0x69C11D81,TYPE_KOEI },                                                       // Nobunaga no Yabou 2 - Sengoku Gunyuu Den 1989
     { 0x0FF8E2C7,TYPE_KOEI },                                                       // Nobunaga no Yabou 3 - Bushou Fuuun Roku 1991
-    { 0x0A96B524,TYPE_ASCII16 },                                                    // Ogre 1987
+    { 0x0A96B524,TYPE_ANY16 },                                                      // Ogre 1987
     { 0x5FAA4B5F,TYPE_KONAMISCC },                                                  // Out Run 1988
     { 0xA16DE5B6,TYPE_ASCII16 },                                                    // Penguin Kun Wars 2 1988
     { 0xB1B24DA1,TYPE_ASCII16 },                                                    // Penguin Kun Wars 2 1988
@@ -535,12 +550,12 @@ static const struct { uint32_t crc;uint8_t type; } known[] = {
     { 0x827919E4,TYPE_RTYPE },                                                      // R-Type v2 1988
     { 0x71E94FCE,TYPE_RTYPE },                                                      // R-Type v2 1988
     { 0xA8B1AB2B,TYPE_KONAMISCC },                                                  // Rambo 1985
-    { 0xC869718D,TYPE_KONAMI },                                                     // Rastan 1988
+    { 0xC869718D,TYPE_ANY8 },                                                       // Rastan 1988
     { 0x08ECF327,TYPE_KONAMISCC },                                                  // Rastan 1988
     { 0x08B91115,TYPE_KONAMISCC },                                                  // Relics 1986
     { 0x6616395A,TYPE_KONAMISCC },                                                  // Road Fighter 1985
     { 0x39B45611,TYPE_KONAMISCC },                                                  // Road Fighter 1985
-    { 0xD58B6537,TYPE_ASCII16 },                                                    // Robowres 2001
+    { 0xD58B6537,TYPE_ANY16 },                                                      // Robowres 2001
     { 0x534E3978,TYPE_KONAMI },                                                     // Roller Ball 1984
     { 0xFB9E42E1,TYPE_KOEI },                                                       // Royal Blood. Gemfire 1991
     { 0xB83AA6F5,TYPE_KOEI },                                                       // Sangokushi. Romance of Three Kingdoms 1987
@@ -553,14 +568,14 @@ static const struct { uint32_t crc;uint8_t type; } known[] = {
     { 0x14811951,TYPE_ASCII8 },                                                     // Sofia 1988
     { 0x798FD6EA,TYPE_ASCII8 },                                                     // Space Busters 1985
     { 0x8F65C0F9,TYPE_KONAMI },                                                     // Spy vs Spy II - The Island Caper 1987
-    { 0xFEDBE46E,TYPE_ASCII16 },                                                    // Strategic Mars 1988
+    { 0xFEDBE46E,TYPE_ANY16 },                                                      // Strategic Mars 1988
     { 0x187D3A21,TYPE_KOEI },                                                       // Suikoden - Tenmei no Chikai. Bandit Kings of Ancient China 1
     { 0x8A4B51BC,TYPE_KONAMISCC },                                                  // Super Cobra 1983
     { 0x37183EFD,TYPE_KONAMISCC },                                                  // Super Cobra 1983
     { 0x8DF9945A,TYPE_ASCII16SRAM2 },                                               // Super Daisenryaku. Super Risk 1988
     { 0x943CB0A9,TYPE_KONAMI },                                                     // Super Laydock - Mission Striker 1988
     { 0x80ECAC11,TYPE_SUPERLODE },                                                  // Super Lode Runner 1987
-    { 0x04D98634,TYPE_ASCII16 },                                                    // Super Rambo Special 1985
+    { 0x04D98634,TYPE_ANY16 },                                                      // Super Rambo Special 1985
     { 0x7122E8E3,TYPE_ASCII8 },                                                     // Synthe Saurus v1.1 1988
     { 0x0E691C47,TYPE_ASCII8SRAM8 },                                                // Syougun. Shigun 1987
     { 0xAE82A874,TYPE_ASCII8SRAM8 },                                                // Taiyou no Shinden - Asteka II. Temple of the Sun 1988
@@ -583,14 +598,31 @@ static const struct { uint32_t crc;uint8_t type; } known[] = {
     { 0x5C9D8F62,TYPE_ASCII8 },                                                     // Wing Man 2 1987
     { 0x08A5CA60,TYPE_WIZARDRY },                                                   // Wizardry - Proving Grounds of Mad Overload 1987
     { 0x21489E1D,TYPE_ASCII16 },                                                    // Xevious - Fardraut Saga 1988
-    { 0xB851E428,TYPE_ASCII16 },                                                    // Xevious - Fardraut Saga 1988
+    { 0xB851E428,TYPE_ANY16 },                                                      // Xevious - Fardraut Saga 1988
     { 0x8E5E9736,TYPE_KONAMISCC },                                                  // Yaksa 1987
     { 0x278114CD,TYPE_KONAMISCC },                                                  // Yie Ar Kung-Fu 1985
     { 0xE36710CE,TYPE_KONAMISCC },                                                  // Yie Ar Kung-Fu 1985
     { 0xC080159C,TYPE_KONAMISCC },                                                  // Yie Ar Kung-Fu II - The Emperor Yie-Gah 1985
     { 0x4CF4D4CF,TYPE_KONAMISCC },                                                  // Yie Ar Kung-Fu II - The Emperor Yie-Gah 1985
     { 0x2605031E,TYPE_ASCII16 },                                                    // Zoids 1988
-    { 0xF09466A0,TYPE_ASCII16 },                                                    // Zoids 1988
+    { 0xF09466A0,TYPE_ANY16 },                                                      // Zoids 1988
+    { 0x2E63127E,TYPE_ANY8 },                                                       // Craze
+    { 0x623C6D85,TYPE_ANY8 },                                                       // Daiva Story 4 - Asura s Bloodfeud
+    { 0x898FA88B,TYPE_ANY8 },                                                       // Dragon Quest II
+    { 0x119B7BA8,TYPE_ANY8 },                                                       // Dragon Slayer 2 - Xanadu
+    { 0x41C82156,TYPE_ANY8 },                                                       // Hydlide III - The Space Memories
+    { 0xD982DF38,TYPE_ANY8 },                                                       // AshGuine 2
+    { 0xEF43664A,TYPE_ANY8 },                                                       // Kiki Kaikai. Mystery
+    { 0xC6ABC1BB,TYPE_ANY8 },                                                       // Relics
+    { 0xD91B4F39,TYPE_ANY8 },                                                       // Shiryou Sensen. War of the Dead
+    { 0x65F736E7,TYPE_ANY8 },                                                       // Shiryou Sensen. War of the Dead
+    { 0x2B11D2A9,TYPE_ANY16 },                                                      // Victorius Nine II
+    { 0x8CED0683,TYPE_ANY16 },                                                      // Antarctic Adventure - Japanese Version
+    { 0x72188B8B,TYPE_ANY16 },                                                      // Bomber Man
+    { 0x63084E71,TYPE_ANY8 },                                                       // Confused
+    { 0xBCC4DD7A,TYPE_ANY8 },                                                       // Demonia
+    { 0x5640E6E2,TYPE_ANY8 },                                                       // Donkey Kong
+    { 0x534E3978,TYPE_ANY8 },                                                       // Roller Ball
 };
 
 static bool _RomHas(const CARTRIDGE *c,uint32_t from,uint32_t to,const char *text) {
@@ -676,17 +708,16 @@ static CARTRIDGE *_Create(const char *name) {
     CARTRIDGE *c = calloc(1,sizeof(CARTRIDGE));
     uint32_t rounded = 0x2000;                                                      // Make it a power of 2 of 8K banks
     while (rounded < size) rounded *= 2;
-    if (size <= 0x10000) rounded = (size + 0x1FFF) & ~0x1FFF;
     if (c != NULL) c->rom = malloc(rounded);
     if (c == NULL || c->rom == NULL) { LOG("There isn't the memory for %s",name);free(c);free(data);return NULL; }
     snprintf(c->name,sizeof(c->name),"%s",name);
     memset(c->rom,0xFF,rounded);memcpy(c->rom,data,size);
-    c->size = rounded;c->banks = 1;
-    while (c->banks * 0x2000 < rounded) c->banks *= 2;
-    const int type = sound ? TYPE_SOUND : _Guess(c,size,_CRC32(data,size));
+    const uint32_t crc = _CRC32(data,size);
     free(data);
+    c->size = rounded;c->banks = rounded / 0x2000;
+    const int type = sound ? TYPE_SOUND : _Guess(c,size,crc);
     c->type = &cartTypes[type];
-    if (c->banks * 0x2000 > rounded) c->banks /= 2;                                 // (24K and 48K : only the plain ones, which don't use it)
+    if (type == TYPE_PLAIN && size <= 0x10000) c->size = (size + 0x1FFF) & ~0x1FFF;  // (24K and 48K ones)
     if (c->type->sram != 0) {
         char file[MSX_NAME_SIZE];
         c->sram = calloc(1,c->type->sram < 0x2000 ? 0x2000 : c->type->sram);

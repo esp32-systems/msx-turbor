@@ -302,21 +302,24 @@ static void _WriteRegister(int r,uint8_t v) {
 static void _Map(MSXDEVICE *d,int page,uint8_t **rd,uint8_t **wr) {
     *rd = msxEmpty;*wr = msxDiscard;
     if (page == 2) *rd = (uint8_t *)diskROM;                                        // $4000-$5FFF : the ROM
+    if (page == 5) { *rd = NULL;*wr = NULL; }                                       // The registers again, at $BFF8 : games use them
     if (page == 3) { *rd = NULL;*wr = NULL; }                                       // $6000-$7FFF : with the registers
 }
 
 static uint8_t _Read(MSXDEVICE *d,uint16_t a) {
-    if (a >= 0x7FF8) return _ReadRegister(a & 7,true);
+    if ((a & 0x3FF8) == 0x3FF8) return _ReadRegister(a & 7,true);
+    if (a >= 0x8000) return 0xFF;
     return diskROM[(a - 0x4000) & 0x3FFF];
 }
 
 static uint8_t _Peek(MSXDEVICE *d,uint16_t a) {
-    if (a >= 0x7FF8) return _ReadRegister(a & 7,false);
+    if ((a & 0x3FF8) == 0x3FF8) return _ReadRegister(a & 7,false);
+    if (a >= 0x8000) return 0xFF;
     return diskROM[(a - 0x4000) & 0x3FFF];
 }
 
 static void _Write(MSXDEVICE *d,uint16_t a,uint8_t v) {
-    if (a >= 0x7FF8) _WriteRegister(a & 7,v);
+    if ((a & 0x3FF8) == 0x3FF8) _WriteRegister(a & 7,v);
 }
 
 static void _Reset(MSXDEVICE *d) {

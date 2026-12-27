@@ -71,6 +71,7 @@ int MSXGetMemory(void) { return extraMemory; }
  */
 static void _Common(bool japanese) {
     MSXIORegister(0x98,4,_VDPIn,_VDPOut);
+    VDPSetOld(false);                                                               // (MCHReset() does it for the MSX1.)
     PSGInitialise(japanese);
     PPIInitialise(japanese);
 }
@@ -195,12 +196,14 @@ static const uint8_t tmsPalette[16][3] = {
  */
 void MCHReset(MSXMODEL model,bool cold) {
     if (model == MSX_MSX1) {
+        VDPSetOld(false);                                                           // (While these are set)
         VDPWriteRegister(9,0x02);                                                   // The HX-10's TMS9929A is 50Hz, and its
         VDPWriteRegister(16,0);                                                     // BIOS doesn't know of R#9 : set PAL.
         for (int i = 0;i < 16;i++) {
             VDPWritePort(VDP_PORT_PALETTE,(tmsPalette[i][0] << 4) | tmsPalette[i][2]);
             VDPWritePort(VDP_PORT_PALETTE,tmsPalette[i][1]);
         }
+        VDPSetOld(true);
         return;
     }
     RTCReset();

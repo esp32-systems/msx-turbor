@@ -159,6 +159,13 @@ void VDPWriteRegister(int reg,uint8_t value) {
     VDPWritePort(VDP_PORT_CONTROL,0x80 | (reg & 0x3F));
 }
 
+static bool isOld = false;                                                          // Only a TMS9918's registers and ports
+
+/**
+ * @brief      Have only the registers and ports of a TMS9918 : programs written for one may use others, which come round again.
+ */
+void VDPSetOld(bool on) { isOld = on; }
+
 /**
  * @brief      Write to a port.
  *
@@ -166,6 +173,7 @@ void VDPWriteRegister(int reg,uint8_t value) {
  * @param[in]  value  Value to write
  */
 void VDPWritePort(int port,uint8_t value) {
+    if (isOld) port &= 1;
     switch(port & 3) {
         case VDP_PORT_DATA:                                                         // VRAM write.
             vdp.controlLatched = false;
@@ -181,7 +189,8 @@ void VDPWritePort(int port,uint8_t value) {
             } else {
                 vdp.controlLatched = false;
                 if (value & 0x80) {                                                 // Register write.
-                    VDPRegisterWritten(value & 0x3F,vdp.controlLatch);
+                    if (isOld) VDPRegisterWritten(value & 7,(value & 7) == 0 ? vdp.controlLatch & 3 : vdp.controlLatch);
+                    else VDPRegisterWritten(value & 0x3F,vdp.controlLatch);
                 } else {                                                            // VRAM address.
                     vdp.address = ((uint32_t)vdp.reg[14] << 14) | ((value & 0x3F) << 8) | vdp.controlLatch;
                     if ((value & 0x40) == 0) {                                      // Read : fetch the first byte.

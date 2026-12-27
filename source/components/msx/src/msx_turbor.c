@@ -98,6 +98,9 @@ void TRBInsertROMs(const uint8_t *rom) {
 //
 // *******************************************************************************************
 
+static bool holdsKey = false;                                                       // The 1 is held down
+static uint64_t resetAt;                                                            // When it was
+
 static uint8_t _S1990In(uint16_t port) {
     if ((port & 1) == 0) return chosen;
     switch (chosen) {
@@ -117,7 +120,10 @@ static void _S1990Out(uint16_t port,uint8_t v) {
     MSXMapperProtect(_InDRAM());
     const bool r800 = (v & 0x20) == 0;
     MSXSelectCPU(r800,r800 ? MSX_LINE_CYCLES * 2 : MSX_LINE_CYCLES);
-    if (!r800) PPIHoldKey(0,1,false);                                               // (It has seen the 1 : see TRBReset().)
+    if (!r800 && MSXClock() - resetAt > MSX_CLOCK_HZ * 5 && holdsKey) {     // It has seen the 1 (see TRBReset()), so
+        holdsKey = false;PPIHoldKey(0,1,false);                                     // let it go, and take it out of what was
+        for (int i = 0;i < 2;i++) MSXPoke(0xF3FA + i,MSXPeek(0xF3F8 + i));          // typed : GETPNT = PUTPNT.
+    }
     MSXRemap();
 }
 
@@ -188,7 +194,7 @@ void TRBInitialise(void) {
 void TRBReset(bool asZ80) {
     chosen = 0;cpuRegister = 0x60;
     MSXMapperProtect(false);
-    timerStart = MSXClock();
+    timerStart = resetAt = MSXClock();
     pcmControl = 0;pcmNow = pcmNext = 0x80;pcmTick = 0;
-    PPIHoldKey(0,1,asZ80);
+    holdsKey = asZ80;PPIHoldKey(0,1,asZ80);
 }

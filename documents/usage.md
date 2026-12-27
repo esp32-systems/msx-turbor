@@ -105,6 +105,7 @@ They can be plain ROMs up to 64K, or bigger ones that switch banks. Which kind o
 | `[ASCII8]`, `[ASCII16]` | The commonest, with 8K or 16K banks |
 | `[ASCII8SRAM2]`, `[ASCII8SRAM8]`, `[ASCII16SRAM2]`, `[ASCII16SRAM8]`, `[Koei]`, `[Wizardry]`, `[GameMaster2]`, `[HALNote]` | With battery memory, to save games in |
 | `[RType]`, `[CrossBlaim]`, `[HarryFox]`, `[SuperLodeRunner]`, `[Majutsushi]`, `[Synthesizer]` | One game's own |
+| `[Any16]`, `[Any8]` | Copies of games that were changed, with 16K or 8K banks |
 | `[DOS2]`, `[FMPAC]`, `[RS232]` | MSX-DOS 2, the FM-PAC, and a serial port |
 
 **Battery memory** is kept in a file with the cartridge's name and `.sram`, in `/msx` on the SD card.

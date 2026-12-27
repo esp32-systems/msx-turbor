@@ -290,7 +290,9 @@ def BASIC(work):
         folder = os.path.join(work,machine);os.makedirs(folder)
         got = Run(folder,1300,"-machine",machine,"-typeat","700","-type","poke &hd000,6*7\\n")
         Check(machine.upper() + " : its BASIC starts, and works",got[0xD000] == 42,str(got[0xD000]))
-        if machine.startswith("turbor"): continue
+        if machine.startswith("turbor"):
+            got = Run(folder,1300,"-machine",machine,"-typeat","900","-type","out &he4,6:poke &hd000,inp(&he5) and 32\\n")
+            Check("and it is using its " + ("Z80" if got[0xD000] else "R800"),got[0xD000] == (32 if machine == "turbor-z80" else 0));continue
         got = Run(folder,2600,"-machine",machine,"-typeat","700","-type",'10 poke &hd000,43\\ncsave"a"\\nnew\\ncload\\nrun\\n')
         Check(machine.upper() + " : saves to a tape, and loads it",got[0xD000] == 43,str(got[0xD000]))
 

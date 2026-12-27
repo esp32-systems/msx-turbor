@@ -33,6 +33,7 @@
 void VDPInitialise(void);                                                           // Reset the VDP and start the display.
 APIX void VDPReset(void);                                                           // Power on state.
 APIX void VDPWritePort(int port,uint8_t value);                                     // Write to a port.
+void VDPSetOld(bool on);                                                            // As a TMS9918 : no more registers than it had
 APIX uint8_t VDPReadPort(int port);                                                 // Read from a port.
 APIX bool VDPInterrupt(void);                                                       // State of the INT line (true = asserted).
 
