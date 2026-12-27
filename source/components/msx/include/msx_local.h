@@ -44,6 +44,7 @@ struct _MSXDevice {
     uint8_t *data;                                                                  // ROM / RAM, for the simple devices
     uint32_t size;
     uint16_t base;                                                                  // Where it starts (ROM)
+    uint8_t extra;                                                                  // The R800's extra cycles for each byte
 };
 
 extern uint8_t *msxEmpty;                                                           // 8K of $FF : nothing there
@@ -128,6 +129,7 @@ void RTCSave(void);
 
 bool TAPEInput(void);                                                               // The cassette input bit (PSG R14 bit 7)
 void TAPEUpdate(void);                                                              // Once a line.
+void TAPETrap(void);                                                                // ED FE, in the BIOS's tape routines
 
 typedef enum { ROM_MSX1,ROM_MSX2,ROM_MSX2SUB,ROM_MSX2DISK } SYSTEMROM;
 #define ROM_BIOS_SIZE       (0x8000)                                                // The first two
@@ -137,6 +139,7 @@ void MSXSetSystemROMs(const uint8_t *const *roms);
 void MSXSystemROMsRelease(void);                                                    // (The machine has gone.)
 int R800ExecuteInstructions(int cycles);                                            // msx_r800.c
 int R800CyclesDone(void);
+void R800Reset(void);
 
 // *******************************************************************************************
 //

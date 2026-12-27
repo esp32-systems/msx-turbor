@@ -13,6 +13,7 @@
 
 bool TAPEInput(void) { return false; }
 void TAPEUpdate(void) { }
+void TAPETrap(void) { }
 bool MSXInsertTape(const char *name) { return false; }
 const char *MSXGetTape(void) { return NULL; }
 void MSXRewindTape(void) { }

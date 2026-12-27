@@ -5,10 +5,19 @@
 #include <string.h>
 #include <stdlib.h>
 static uint8_t mem[65536];
-static inline uint8_t _Read(uint16_t a) { return mem[a]; }
-static inline void _Write(uint16_t a,uint8_t d) { mem[a] = d; }
+uint8_t msxExtra[4];                                                                // (All DRAM)
+bool msxAnyExtra;
 uint8_t MSXIn(uint16_t p) { (void)p;return 0xFF; }
 void MSXOut(uint16_t p,uint8_t d) { (void)p;(void)d; }
+#define Z80_CODE(a)             (mem + ((a) & 0xE000))
+#define Z80_READ_BASE(a)        (mem)
+#define Z80_WRITE_BASE(a)       (mem)
+#define Z80_READ_SLOW(a)        (0)
+#define Z80_WRITE_SLOW(a,d)     ((void)0)
+#define Z80_WRITE_IS_SLOW(a)    (false)
+#define Z80_IN(p)               MSXIn(p)
+#define Z80_OUT(p,d)            MSXOut(p,d)
+#define Z80_TRAP()              ((void)0)
 #define MSX_LOCAL_H
 #include "r800_body.c"
 int main(int argc,char **argv) {

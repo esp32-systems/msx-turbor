@@ -9,7 +9,7 @@
 // *******************************************************************************************
 // *******************************************************************************************
 //
-//      The machine includes z80_execute.h, having defined how the CPU reads and writes
+//      The machine includes z80_execute.h, once for each processor, having defined how the CPU reads and writes
 //      memory and I/O (see there), which gives it Z80Execute(). So the memory access is
 //      inlined, with nothing called through a pointer.
 //
@@ -36,7 +36,10 @@ typedef struct _Z80State {
     bool        eiDelay;                                                            // No interrupt after EI, until the next one
     bool        irq;                                                                // The interrupt line (held, level)
     bool        nmi;                                                                // NMI waiting (an edge)
-    uint8_t     vector;                                                             // On the data bus for IM 2 (and IM 0 : RST)
+    bool        attention;                                                          // The memory map or the interrupt has changed :
+                                                                                    // it is to be looked at after this instruction
+    int         elapsed;                                                            // Cycles run by this call, up to this
+                                                                                    // instruction (when the machine is called)
     uint64_t    totalCycles;                                                        // T-states since it started
     int         breakAddress[2];                                                    // Stop before these (the debugger), -1 none
     bool        breakEnabled;                                                       // Check them

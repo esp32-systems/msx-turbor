@@ -12,6 +12,10 @@ CONFIG_SPIRAM_MODE_HEX=y
 CONFIG_SPIRAM_SPEED_200M=y
 CONFIG_SPIRAM_USE_MALLOC=y
 #
+#       The program is copied from flash to PSRAM, and runs there, as flash is slow (40MHz, 2 bits).
+#
+CONFIG_SPIRAM_XIP_FROM_PSRAM=y
+#
 #       A millisecond tick ; a big stack for the application, which runs in the main task.
 #
 CONFIG_FREERTOS_HZ=1000

@@ -57,6 +57,8 @@ uint8_t MSXReadSlow(uint16_t a) {
 }
 
 void MSXWriteSlow(uint16_t a,uint8_t v) {
+    if (a == 0xFFFF && msxPage3Expanded) { MSXWriteSecondary(v);return; }
+    if (msxWritePage[a >> 13] != NULL) { msxWritePage[a >> 13][a & 0x1FFF] = v;return; }   // ($FFFF comes here always)
     MSXDEVICE *d = msxPageDevice[a >> 13];
     if (d != NULL && d->write != NULL) d->write(d,a,v);
 }
@@ -94,14 +96,7 @@ uint8_t MSXPeek(uint16_t a) {
 //
 // *******************************************************************************************
 
-#define Z80_READ(a)         _Read(a)
-#define Z80_FETCH(a)        _Read(a)
-#define Z80_WRITE(a,d)      _Write(a,d)
-#define Z80_IN(p)           MSXIn(p)
-#define Z80_OUT(p,d)        MSXOut(p,d)
-#define Z80_M1_WAIT         (1)                                                     // The MSX's wait state on M1
-#define Z80_EXECUTE_NAME    MSXRunZ80
-#define Z80_CYCLESRUN_NAME  Z80CyclesRun
+#define Z80_NAME    MSXRunZ80
 #include "z80_execute.h"
 
 /**
@@ -122,7 +117,7 @@ int Z80Execute(int cycles) { return Z80ExecuteInstructions(cycles); }
  * @return     CPU cycles into the line, at the start of the instruction being run.
  */
 static inline int _LineCycles(void) {
-    return cyclesOver + (msxR800 ? R800CyclesDone() : Z80CyclesRun());
+    return cyclesOver + (msxR800 ? R800CyclesDone() : z80.elapsed);
 }
 
 /**

@@ -33,6 +33,9 @@ static uint8_t primarySlots;                                                    
 static uint8_t secondarySlots[4];                                                   // Each expanded slot's $FFFF
 
 uint8_t *msxReadPage[8],*msxWritePage[8];                                           // The CPU's view (NULL : the device)
+uint8_t *msxReadBase[8],*msxWriteBase[8];                                           // Less each page's address
+uint8_t msxExtra[4];                                                                // The R800's extra cycles, in each 16K
+bool msxAnyExtra;
 MSXDEVICE *msxPageDevice[8];                                                        // The device in each page (NULL none)
 bool msxPage3Expanded;                                                              // $FFFF is a slot register
 int msxPage3Primary;
@@ -150,6 +153,15 @@ void MSXRemap(void) {
             msxPage7Memory = rd;msxReadPage[7] = NULL;                              // Otherwise : MSXReadSlow().
         }
     }
+    msxAnyExtra = false;
+    for (int page = 0;page < 8;page++) {
+        msxReadBase[page] = (msxReadPage[page] == NULL) ? NULL : msxReadPage[page] - page * 0x2000;
+        msxWriteBase[page] = (msxWritePage[page] == NULL) ? NULL : msxWritePage[page] - page * 0x2000;
+        if (page & 1) continue;
+        msxExtra[page >> 1] = (msxPageDevice[page] == NULL) ? 0 : msxPageDevice[page]->extra;
+        if (msxExtra[page >> 1] != 0) msxAnyExtra = true;
+    }
+    z80.attention = true;
 }
 
 void MSXSetPrimarySlots(uint8_t value) {

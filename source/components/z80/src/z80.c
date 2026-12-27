@@ -29,6 +29,14 @@ Z80STATE z80;
 
 const uint8_t z80SZ[256] = { _R256(_SZ) };
 const uint8_t z80SZP[256] = { _R256(_SZP) };
+//
+//      The flags for INC and DEC, but C, by the result.
+//
+#define _INC(n)     (_SZ(n) | (((n) & 15) == 0 ? 0x10 : 0) | ((n) == 0x80 ? 0x04 : 0))
+#define _DEC(n)     (_SZ(n) | (((n) & 15) == 15 ? 0x10 : 0) | ((n) == 0x7F ? 0x04 : 0) | 0x02)
+
+const uint8_t z80Inc[256] = { _R256(_INC) };
+const uint8_t z80Dec[256] = { _R256(_DEC) };
 
 /**
  * @brief      Reset the Z80 : PC, I, R and the interrupt state are cleared ; the other
@@ -41,7 +49,6 @@ void Z80Reset(void) {
     memset(&z80,0,sizeof(z80));
     z80.af.w = z80.bc.w = z80.de.w = z80.hl.w = z80.ix.w = z80.iy.w = z80.sp.w = 0xFFFF;
     z80.af_.w = z80.bc_.w = z80.de_.w = z80.hl_.w = 0xFFFF;
-    z80.vector = 0xFF;
     z80.totalCycles = total;
     z80.breakAddress[0] = b0;z80.breakAddress[1] = b1;z80.breakEnabled = be;
 }
@@ -50,14 +57,14 @@ void Z80Reset(void) {
  * @brief      The INT line : on (low) until the hardware clears it.
  */
 void Z80SetIRQ(bool on) {
-    z80.irq = on;
+    z80.irq = on;z80.attention = true;
 }
 
 /**
  * @brief      An NMI (taken before the next instruction).
  */
 void Z80NMI(void) {
-    z80.nmi = true;
+    z80.nmi = true;z80.attention = true;
 }
 
 // *******************************************************************************************
