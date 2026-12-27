@@ -154,13 +154,14 @@ Scroll Lock stops the processor and shows the debugger : the code around PC, the
 
 | Key | |
 | --- | --- |
-| F5, Scroll Lock | Run (until Scroll Lock or a breakpoint) |
+| F5, Escape, Scroll Lock | Run (until Scroll Lock or a breakpoint) |
 | F7 | Step one instruction |
 | F8 | Step over |
 | F9 | Set a breakpoint at the code address |
 | F2 | Code address back to PC |
 | F1 | Reset |
 | 0-9, A-F | Type a code address ; with SHIFT or CTRL, the memory address |
+| Up, Down | The memory, a screenful back or on |
 | TAB (held) | Show the MSX's display |
 
 ## Controlling it from the PC

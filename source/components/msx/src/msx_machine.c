@@ -204,6 +204,9 @@ void MSXUpdateIRQ(void) {
  * @param[in]  draw  false : run it, but don't draw it
  */
 void MSXRunFrame(bool draw) {
+    #ifdef CPU_DEBUGGER
+    DBGNewFrame();
+    #endif
     int lines = MSXFrameLines();
     #ifdef CPU_DEBUGGER
     static bool wasShowing = false;                                                 // Not over the debugger : all
@@ -250,13 +253,13 @@ int MSXFrameLines(void) { return VDPIsPAL() ? 313 : 262; }
 static void _DebugInfo(int line,char *buffer) {
     if (line == 0) {
         char *p = buffer;
-        p += sprintf(p,"SL ");
+        p += sprintf(p,"SL\t");
         for (int i = 0;i < 4;i++) {
             int ps,ss;MSXGetPageSlot(i,&ps,&ss);
             if (ss < 0) p += sprintf(p,"%d  ",ps); else p += sprintf(p,"%d%d ",ps,ss);
         }
     }
-    if (line == 1) sprintf(buffer,"LN %3d",frameLine);
+    if (line == 1) sprintf(buffer,"LN\t%d",frameLine);
 }
 
 static void _DebugReset(void) {
