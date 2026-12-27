@@ -39,6 +39,9 @@ static void _SetFirmware(int on) { MSXSetFirmware(on != 0); }
 static int _GetR800(void) { return MSXWantsR800(); }
 static void _SetR800(int on) { MSXSetR800(on != 0); }
 
+static int _GetTape(void) { return MSXIsTapeFast(); }
+static void _SetTape(int on) { MSXSetTapeFast(on != 0); }
+
 static const struct {
     const char *name;
     int low,high;                                                                   // What it can be
@@ -49,6 +52,7 @@ static const struct {
     { "r800",0,1,_GetR800,_SetR800 },                                               // Not the Z80, but in a turbo R
     { "memory",0,4096,MSXGetMemory,MSXSetMemory },                                  // At least this, in K
     { "firmware",0,1,_GetFirmware,_SetFirmware },                                   // Panasonic's own programs
+    { "fasttape",0,1,_GetTape,_SetTape },                                           // Tapes load quickly
     { "speed",0,MSX_MAX_SPEED,MSXGetSpeed,MSXSetSpeed }                             // Times real speed, 0 for flat out
 };
 

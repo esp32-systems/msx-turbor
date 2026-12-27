@@ -142,13 +142,14 @@ void RTCReset(void);
 void RTCSave(void);
 
 bool TAPEInput(void);                                                               // The cassette input bit (PSG R14 bit 7)
-void TAPEUpdate(void);                                                              // Once a line.
+void TAPEUpdate(void);                                                              // Once a frame
+void TAPESetup(bool isGoing);                                                       // The BIOS's ROM has changed, or is going to
 void TAPETrap(void);                                                                // ED FE, in the BIOS's tape routines
 
 typedef enum {                                                                      // msx_roms.c has what they are
     ROM_MSX1,ROM_MSX2,ROM_MSX2SUB,ROM_MSX2DISK,
     ROM_MSX2P,ROM_MSX2PSUB,ROM_MSX2PDISK,ROM_MSX2PFM,ROM_MSX2PKANJI,ROM_MSX2PFIRM,
-    ROM_KANJI,ROM_TURBOR,ROM_COUNT
+    ROM_KANJI,ROM_TURBOR,ROM_FMPAC,ROM_RS232,ROM_COUNT
 } SYSTEMROM;
 bool MSXLoadROMs(MSXMODEL model);
 const uint8_t *MSXSystemROM(SYSTEMROM rom);                                         // One of them, or NULL
@@ -156,13 +157,14 @@ uint8_t *MSXSystemROMCopy(SYSTEMROM rom);                                       
 uint32_t MSXSystemROMSize(SYSTEMROM rom);
 
 int32_t MSXFileSize(const char *name);                                              // -1 if it isn't there
+bool MSXReadFile(const char *name,bool (*part)(const uint8_t *data,uint32_t size));  // A long one, a piece at a time
 bool MSXLoadInto(const char *name,uint8_t *data,uint32_t size);                     // A file that may not be there
 #ifdef RUNTIME
 #define MSX_OWN_DIRECTORY   ""
 #else
 #define MSX_OWN_DIRECTORY   "/msx/"                                                 // The rest of the card is for other things.
 #endif
-#define MSX_PATH_SIZE       (1100)
+
 
 void FMInitialise(void);                                                            // MSX-MUSIC : the YM2413 on $7C, $7D (msx_fm.c)
 void FMReset(void);
@@ -216,3 +218,18 @@ MSXDEVICE *TC8566Create(const uint8_t *rom,uint32_t size);                      
 // *******************************************************************************************
 
 void MSXCartridgesInsert(void);                                                     // Into the machine's slots
+void MSXCartridgesSave(void);                                                       // Their battery RAM, if it has changed
+void MSXWatchZero(void (*f)(uint8_t v));                                            // Tell it of every write to $0000 (NULL : nobody)
+uint8_t SCCRead(uint16_t a);                                                        // Konami's sound chip (msx_scc.c)
+void SCCWrite(uint16_t a,uint8_t v);
+uint8_t SCCPlusRead(uint16_t a);
+void SCCPlusWrite(uint16_t a,uint8_t v);
+void SCCPlusMode(bool on);
+void SCCReset(void);
+void SCCEnable(void);
+void DACInitialise(void);                                                           // An 8 bit sound output (msx_sound.c)
+void DACWrite(uint8_t v);
+void RS2Initialise(void);                                                           // The serial port, $80-$87 (msx_rs232.c)
+void RS2Reset(void);
+void RS2Update(void);
+void RS2Remove(void);

@@ -60,9 +60,15 @@ uint8_t MSXReadSlow(uint16_t a) {
     return (d != NULL && d->read != NULL) ? d->read(d,a) : 0xFF;
 }
 
+static void (*zeroWatcher)(uint8_t v) = NULL;
+
+void MSXWatchZero(void (*f)(uint8_t v)) { zeroWatcher = f;msxWatchZero = f != NULL; }
+
 void MSXWriteSlow(uint16_t a,uint8_t v) {
     if (a == 0xFFFF && msxPage3Expanded) { MSXWriteSecondary(v);return; }
     if (msxWritePage[a >> 13] != NULL) { msxWritePage[a >> 13][a & 0x1FFF] = v;return; }   // ($FFFF comes here always)
+    if (a < 0x2000 && msxPage0Memory != NULL) msxPage0Memory[a] = v;                // (Watched : see MSXWatchZero().)
+    if (a == 0 && zeroWatcher != NULL) zeroWatcher(v);
     MSXDEVICE *d = msxPageDevice[a >> 13];
     if (d != NULL && d->write != NULL) d->write(d,a,v);
 }
@@ -216,14 +222,16 @@ void MSXRunFrame(bool draw) {
         _RunLine();
         systemClock += MSX_LINE_CYCLES;
         uint64_t t1 = COMClockMicroseconds();
-        TAPEUpdate();
+        RS2Update();
         if ((frameLine & 7) == 7) SNDCatchUp();
         uint64_t t2 = COMClockMicroseconds();
         if (displayLine >= 0 && displayLine < VDP_DISPLAY_LINES) VIDOutputLine(displayLine);
         uint64_t t3 = COMClockMicroseconds();
         msxTimeCPU += t1 - t0;msxTimeOther += t2 - t1;msxTimeVideo += t3 - t2;
     }
+    TAPEUpdate();
     if (++frameCount % 60 == 0 && model != MSX_MSX1) { RTCSave();PANSave(); }
+    if (frameCount % 60 == 30) MSXCartridgesSave();
 }
 
 uint32_t MSXGetFrameCount(void) { return frameCount; }
@@ -319,6 +327,7 @@ bool MSXSetModel(MSXMODEL newModel) {
         LOG("The %s needs %s",MSXModelName(newModel),MSXMissingROM(newModel));
         return false;
     }
+    TAPESetup(true);RS2Remove();
     MSXIOClear();
     MSXSlotsClear();
     SNDClearSources();
@@ -329,6 +338,7 @@ bool MSXSetModel(MSXMODEL newModel) {
     }
     model = newModel;ready = true;
     MSXCartridgesInsert();
+    TAPESetup(false);
     MSXReset(true);
     LOG("Machine : %s",MSXModelName(model));
     return true;
@@ -349,6 +359,7 @@ void MSXReset(bool cold) {
     PPIReset();
     PSGReset();
     FMReset();
+    RS2Reset();
     MCHReset(model,cold);
     Z80Reset();R800Reset();
     Z80SetIRQ(false);

@@ -36,6 +36,8 @@ uint8_t *msxReadPage[8],*msxWritePage[8];                                       
 uint8_t *msxReadBase[8],*msxWriteBase[8];                                           // Less each page's address
 uint8_t msxExtra[4];                                                                // The R800's extra cycles, in each 16K
 bool msxAnyExtra;
+bool msxWatchZero = false;                                                          // Writes to $0000 are watched for,
+uint8_t *msxPage0Memory = NULL;                                                     // so page 0's memory is here
 MSXDEVICE *msxPageDevice[8];                                                        // The device in each page (NULL none)
 bool msxPage3Expanded;                                                              // $FFFF is a slot register
 int msxPage3Primary;
@@ -154,6 +156,8 @@ void MSXRemap(void) {
             msxPage7Memory = rd;msxReadPage[7] = NULL;                              // Otherwise : MSXReadSlow().
         }
     }
+    msxPage0Memory = NULL;
+    if (msxWatchZero) { msxPage0Memory = msxWritePage[0];msxWritePage[0] = NULL; }
     msxAnyExtra = false;
     for (int page = 0;page < 8;page++) {
         msxReadBase[page] = (msxReadPage[page] == NULL) ? NULL : msxReadPage[page] - page * 0x2000;

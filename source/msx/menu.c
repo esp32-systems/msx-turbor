@@ -178,18 +178,22 @@ static const char *_DiskA(void) { return MSXGetDisk(0); }
 static const char *_DiskB(void) { return MSXGetDisk(1); }
 static bool _InsertA(const char *name) { return MSXInsertDisk(0,name); }
 static bool _InsertB(const char *name) { return MSXInsertDisk(1,name); }
+static const char *_Tape(void) { return MSXGetTape(); }
+
+#define CARTRIDGES      { "(none)","(FM-PAC)","(Konami's sound cartridge)","(RS-232)" }
 
 static const struct {
     const char *title;
     const char *extensions;                                                         // Those listed
-    const char *none;                                                               // To have none, or NULL
+    const char *specials[4];                                                        // Not files : the first is none
     const char *(*get)(void);
     bool (*insert)(const char *name);
 } kinds[] = {
-    { "Cartridge A",".rom.mx1.mx2.","(none)",_CartA,_InsertCartA },
-    { "Cartridge B",".rom.mx1.mx2.","(none)",_CartB,_InsertCartB },
-    { "Disk A:",".dsk.di1.di2.","(none)",_DiskA,_InsertA },
-    { "Disk B:",".dsk.di1.di2.","(none)",_DiskB,_InsertB }
+    { "Cartridge A",".rom.mx1.mx2.",CARTRIDGES,_CartA,_InsertCartA },
+    { "Cartridge B",".rom.mx1.mx2.",CARTRIDGES,_CartB,_InsertCartB },
+    { "Disk A:",".dsk.di1.di2.",{ "(none)" },_DiskA,_InsertA },
+    { "Disk B:",".dsk.di1.di2.",{ "(none)" },_DiskB,_InsertB },
+    { "Tape",".cas.wav.",{ "(none)" },_Tape,MSXInsertTape }
 };
 static int kind = 0;                                                                // The one being chosen
 static int specials = 0;                                                            // How many of the list aren't files
@@ -199,10 +203,19 @@ static void _BrowseCartA(void) { _Browse(0); }
 static void _BrowseCartB(void) { _Browse(1); }
 static void _BrowseDiskA(void) { _Browse(2); }
 static void _BrowseDiskB(void) { _Browse(3); }
+static void _BrowseTape(void) { _Browse(4); }
 static void _CartAName(char *buffer,int size) { snprintf(buffer,size,"%s",_Leaf(_CartA())); }
 static void _CartBName(char *buffer,int size) { snprintf(buffer,size,"%s",_Leaf(_CartB())); }
 static void _DiskAName(char *buffer,int size) { snprintf(buffer,size,"%s",_Leaf(_DiskA())); }
 static void _DiskBName(char *buffer,int size) { snprintf(buffer,size,"%s",_Leaf(_DiskB())); }
+
+static void _TapeName(char *buffer,int size) { snprintf(buffer,size,"%s",_Leaf(_Tape())); }
+
+static void _Position(char *buffer,int size) { snprintf(buffer,size,"%d%%",MSXTapePosition()); }
+static void _Rewind(void) { MSXRewindTape();_Say("It is at the start"); }
+
+static void _TapesLoad(char *buffer,int size) { snprintf(buffer,size,"%s",MSXIsTapeFast() ? "Quickly" : "At real speed"); }
+static void _ChangeTapesLoad(int direction) { (void)direction;MSXSetTapeFast(!MSXIsTapeFast()); }
 
 static const ITEM items[] = {
     { "Reset",NULL,NULL,_Reset },
@@ -212,6 +225,9 @@ static const ITEM items[] = {
     { "Cartridge B",_CartBName,NULL,_BrowseCartB },
     { "Disk A:",_DiskAName,NULL,_BrowseDiskA },
     { "Disk B:",_DiskBName,NULL,_BrowseDiskB },
+    { "Tape",_TapeName,NULL,_BrowseTape },
+    { "Rewind the tape",_Position,NULL,_Rewind },
+    { "Tapes load",_TapesLoad,_ChangeTapesLoad,NULL },
     { NULL,NULL,NULL,NULL },
     { "Machine",_Machine,_ChangeMachine,NULL },
     { "Processor",_Processor,_ChangeProcessor,NULL },
@@ -256,7 +272,7 @@ static void _AddEntry(const char *name,bool isDirectory) {
 
 static void _ReadDirectory(void) {
     entryCount = entry = top = 0;
-    if (kinds[kind].none != NULL) _AddEntry(kinds[kind].none,false);
+    for (int i = 0;i < 4 && kinds[kind].specials[i] != NULL;i++) _AddEntry(kinds[kind].specials[i],false);
     specials = entryCount;
     if (strcmp(directory,"/") != 0) _AddEntry("..",true);
     int first = entryCount;
@@ -293,11 +309,17 @@ static void _ChooseEntry(void) {
         return;
     }
     if (strlen(directory) + strlen(e->name) + 1 > FS_MAXFILENAMESIZE) { _Say("The name is too long");return; }
-    strcpy(name,directory);
-    if (name[1] != '\0') strcat(name,"/");
-    strcat(name,e->name);
+    const char *file = name;
+    if (entry < specials) {                                                         // Not a file here
+        static const char *const roms[4] = { NULL,"fmpac.rom",NULL,"rs232.rom" };
+        if (roms[entry] != NULL && !MSXFindROM(roms[entry],name,sizeof(name))) { _Say("%s isn't in /roms/msx",roms[entry]);return; }
+        if (roms[entry] == NULL) file = (entry == 0) ? NULL : MSX_SOUND_CARTRIDGE;
+    } else {
+        strcpy(name,directory);
+        if (name[1] != '\0') strcat(name,"/");
+        strcat(name,e->name);
+    }
     if (e->isDirectory) { strcpy(directory,name);_ReadDirectory();return; }         // Into one
-    const char *file = (entry >= specials) ? name : NULL;
     if (!kinds[kind].insert(file)) { _Say("It can't be used");return; }
     MENClose();
 }

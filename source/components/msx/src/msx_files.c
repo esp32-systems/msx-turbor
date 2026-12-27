@@ -67,6 +67,32 @@ uint8_t *MSXLoadFile(const char *name,uint32_t *size) {
 }
 
 /**
+ * @brief      Read a file a piece at a time, for one that may not fit in memory.
+ *
+ * @param[in]  part  Given each. It returns false to stop
+ *
+ * @return     false if it can't be read, or was stopped.
+ */
+bool MSXReadFile(const char *name,bool (*part)(const uint8_t *data,uint32_t size)) {
+    static uint8_t piece[8192];
+    bool ok = true;
+    #ifdef RUNTIME
+    if (_IsHostFile(name)) {
+        FILE *f = fopen(name,"rb");
+        if (f == NULL) return false;
+        for (size_t n;ok && (n = fread(piece,1,sizeof(piece),f)) > 0;) ok = part(piece,n);
+        fclose(f);
+        return ok;
+    }
+    #endif
+    int32_t h = STGIsAvailable() ? FSOpenMode((char *)name,FSMODE_READ) : -1;
+    if (h < 0) return false;
+    for (int32_t n;ok && (n = FSRead(h,piece,sizeof(piece))) > 0;) ok = part(piece,n);
+    FSClose(h);
+    return ok;
+}
+
+/**
  * @brief      Write part of a file which is there already.
  */
 bool MSXWriteFile(const char *name,uint32_t offset,const uint8_t *data,uint32_t size) {

@@ -29,7 +29,10 @@ typedef enum _MSXModel {
 } MSXMODEL;
 
 #define MSX_DRIVES          (2)                                                     // Disk drives A: and B:
-#define MSX_NAME_SIZE       (160)                                                   // Longest file name kept
+bool MSXFindROM(const char *name,char *where,int size);                             // A cartridge's, with the machines' : false if it isn't there
+#define MSX_SOUND_CARTRIDGE "Konami's sound cartridge"                              // A cartridge that has no file
+#define MSX_PATH_SIZE       (1100)                                                  // One found by MSXFindROM()
+#define MSX_NAME_SIZE       (256)                                                   // Longest file name kept
 
 void MSXInitialise(void);                                                           // Before anything else
 bool MSXSetModel(MSXMODEL model);                                                   // Change machine, and reset. false : no ROMs for it
@@ -66,6 +69,11 @@ const char *MSXGetDisk(int drive);
 bool MSXInsertTape(const char *name);                                               // .cas or .wav ; NULL : eject.
 const char *MSXGetTape(void);
 void MSXRewindTape(void);
+bool MSXTapeIsTurning(void);
+int MSXTapePosition(void);                                                          // 0-100
+void MSXSetTapeFast(bool on);                                                       // As fast as it can be, or as a real one
+bool MSXIsTapeFast(void);
+bool MSXTapeIsLoading(void);                                                        // A program's own loader is reading it, quickly
 
 bool MSXRecordSound(const char *name);                                              // Record the sound to a .wav (runtime)
 void MSXRecordSoundEnd(void);                                                       // Finish it.

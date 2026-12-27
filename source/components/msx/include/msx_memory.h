@@ -14,6 +14,8 @@
 extern uint8_t *msxReadPage[8],*msxWritePage[8];                                    // Where each 8K is (NULL : the device)
 extern uint8_t *msxReadBase[8],*msxWriteBase[8];                                    // The same less its address, for the CPUs
 extern uint8_t msxExtra[4];                                                         // The R800's extra cycles, in each 16K
+extern bool msxWatchZero;                                                           // Page 0 is written by MSXWriteSlow(), and its
+extern uint8_t *msxPage0Memory;                                                     // memory is this
 extern bool msxAnyExtra;                                                            // Any of them
 extern MSXDEVICE *msxPageDevice[8];
 extern bool msxPage3Expanded;

@@ -32,12 +32,13 @@ static uint32_t framesLeft = 0;                                                 
 static bool drawNext = false;                                                       // Whatever else, draw the next
 static uint64_t startTime = 0,framesSince = 0;                                      // Frame n is due at the start + n frames
 static uint32_t framesDrawn = 0;
+static bool wasLoading = false;                                                     // A tape is : flat out, whatever the speed
 
 //
 //      Flat out it is silent, as the sound would be too fast.
 //
 static void _StartAgain(void) {
-    SNDMute(paused || speed == 0);
+    SNDMute(paused || speed == 0 || wasLoading);
     startTime = COMClockMicroseconds();framesSince = 0;
 }
 
@@ -84,13 +85,14 @@ bool MSXUpdate(void) {
     if (paused && framesLeft == 0) return false;
     const uint64_t now = COMClockMicroseconds();
     bool draw = true;
-    if (speed != 0) {
+    if (MSXTapeIsLoading() != wasLoading) { wasLoading = !wasLoading;_StartAgain(); }
+    if (speed != 0 && !wasLoading) {
         const uint64_t due = startTime + framesSince * FRAME_CLOCKS * 1000000 / ((uint64_t)MSX_CLOCK_HZ * speed);
         if (now < due) return false;
         if (now - due > MSXFrameMicroseconds() * VERY_LATE) _StartAgain();
         else draw = now - due < MSXFrameMicroseconds() || now - lastDrawn >= ALWAYS_US;
     }
-    if (speed != 1) draw = now - lastDrawn >= SEEN_US;
+    if (speed != 1 || wasLoading) draw = now - lastDrawn >= SEEN_US;
     if (drawNext) { drawNext = false;draw = true; }
     if (draw) { lastDrawn = now;framesDrawn++; }
     MSXRunFrame(draw);

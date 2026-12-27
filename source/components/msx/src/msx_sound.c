@@ -133,3 +133,14 @@ void MSXRecordSoundEnd(void) {
     _WAVHeader(record,recorded);
     fclose(record);record = NULL;
 }
+
+//
+//      A sound output of 8 bits, that a few cartridges have.
+//
+#define DAC_VOLUME      (58)
+
+static int dacLevel = 0;
+
+static void _DACSound(int32_t *mix,int n) { for (int i = 0;i < n;i++) mix[i] += dacLevel; }
+void DACInitialise(void) { dacLevel = 0;SNDAddSource(_DACSound); }
+void DACWrite(uint8_t v) { SNDCatchUp();dacLevel = (v - 0x80) * DAC_VOLUME; }

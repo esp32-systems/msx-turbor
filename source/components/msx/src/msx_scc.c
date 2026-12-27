@@ -29,9 +29,9 @@
 #include "msx_local.h"
 #include "sound_module.h"
 
-#define SCC_VOLUME      (448)                                                       // Beside the PSG's, in 256ths
+#define SCC_VOLUME      (404)                                                       // Beside the PSG's, in 256ths
 
-static int8_t wave[4][32];
+static int8_t wave[5][32];                                                          // (The ordinary one's fifth is the fourth)
 static uint16_t period[5];
 static uint8_t volume[5];
 static uint8_t enable;
@@ -46,7 +46,7 @@ static void KEEPINRAM(_SCCSound)(int32_t *output,int samples) {
             phase[c] = (at + step * samples) & ((32 << 16) - 1);
             continue;
         }
-        const int8_t *w = wave[c < 4 ? c : 3];
+        const int8_t *w = wave[c];
         const int level = volume[c] * SCC_VOLUME;
         for (int i = 0;i < samples;i++) {
             at = (at + step) & ((32 << 16) - 1);
@@ -62,22 +62,45 @@ uint8_t SCCRead(uint16_t a) {
     return 0xFF;
 }
 
+/**
+ * @brief      The periods (0-9), volumes (10-14) and which are on (15).
+ */
+static void _Control(int r,uint8_t v) {
+    if (r < 10) {
+        uint16_t *p = &period[r >> 1];
+        *p = (r & 1) ? (*p & 0xFF) | ((v & 0x0F) << 8) : (*p & 0xF00) | v;
+    } else if (r < 15) volume[r - 10] = v & 0x0F;
+    else enable = v & 0x1F;
+}
+
 void SCCWrite(uint16_t a,uint8_t v) {
     SNDCatchUp();
     a &= 0xFF;
-    if (a < 0x80) { wave[a >> 5][a & 31] = (int8_t)v;return; }
-    if (a >= 0xA0) return;
-    a = 0x80 | (a & 0x0F);
-    if (a < 0x8A) {
-        int c = (a - 0x80) >> 1;
-        if (a & 1) period[c] = (period[c] & 0xFF) | ((v & 0x0F) << 8);
-        else period[c] = (period[c] & 0xF00) | v;
-    } else if (a < 0x8F) {
-        volume[a - 0x8A] = v & 0x0F;
-    } else {
-        enable = v & 0x1F;
+    if (a < 0x80) {
+        wave[a >> 5][a & 31] = (int8_t)v;
+        if (a >= 0x60) wave[4][a & 31] = (int8_t)v;
+        return;
     }
+    if (a >= 0xA0) return;
+    _Control(a & 0x0F,v);
 }
+
+//
+//      The better one, in Konami's sound cartridge, at $B800 : a waveform for each channel, $00-$9F, then the rest from $A0.
+//
+uint8_t SCCPlusRead(uint16_t a) { a &= 0xFF;return (a < 0xA0) ? (uint8_t)wave[a >> 5][a & 31] : 0xFF; }
+
+void SCCPlusWrite(uint16_t a,uint8_t v) {
+    SNDCatchUp();
+    a &= 0xFF;
+    if (a < 0xA0) wave[a >> 5][a & 31] = (int8_t)v;
+    else if (a < 0xC0) _Control(a & 0x0F,v);
+}
+
+/**
+ * @brief      Change between the two.
+ */
+void SCCPlusMode(bool on) { if (!on) memcpy(wave[4],wave[3],32); }
 
 void SCCReset(void) {
     memset(wave,0,sizeof(wave));memset(period,0,sizeof(period));

@@ -231,7 +231,7 @@ static inline __attribute__((always_inline)) void _Envelope(OPERATOR *o,uint32_t
         if (rate >= 60) o->envelope = 0;
         else {
             const int change = _Change(rate,n);
-            if (change != 0) o->envelope -= ((o->envelope * change) >> 3) + 1;
+            if (change != 0) o->envelope -= ((o->envelope * change * 5) >> 4) + 1;
         }
         if (o->envelope <= 0) { o->envelope = 0;o->stage = DECAY; }
         return;
@@ -294,7 +294,7 @@ void KEEPINRAM(FMCRender)(int32_t *output,int samples) {
             const int back = (feedback[c] == 0) ? 0 : (m->output[0] + m->output[1]) >> (8 - feedback[c]);
             m->output[1] = m->output[0];
             m->output[0] = _Wave(m,(m->phase >> 9) + back,m->envelope + m->fixed + (m->tremolo ? tremolo : 0));
-            const int v = _Wave(o,(o->phase >> 9) + m->output[0],o->envelope + o->fixed + (o->tremolo ? tremolo : 0));
+            const int v = _Wave(o,(o->phase >> 9) + m->output[0] * 2,o->envelope + o->fixed + (o->tremolo ? tremolo : 0));
             mix += (drums && c == 6) ? v * 2 : v;
         }
         if (drums) {

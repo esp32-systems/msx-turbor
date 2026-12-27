@@ -41,7 +41,7 @@
 #define BLOCK_MUSIC     (62)
 #define BLOCK_OPENING   (36)
 #define TIMER_CLOCKS    (14)                                                        // 3.58MHz clocks a tick
-#define PCM_VOLUME      (90)
+#define PCM_VOLUME      (58)                                                        // Beside the PSG's
 
 static const uint8_t *turboROM;
 static MSXDEVICE biosDevice,subDevice,musicDevice,openingDevice;

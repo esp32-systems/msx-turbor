@@ -44,6 +44,8 @@ static const struct {
     { "msx2pfirm.rom",  0x200000,   0,                  M(MSX_MSX2PLUS),            false },
     { "kanji.rom",      0x40000,    0,                  M(MSX_MSX2PLUS) | TURBO_R,  false },
     { "turbor.rom",     0x400000,   TURBO_R,            TURBO_R,                    false },
+    { "fmpac.rom",      0x10000,    0,                  0,                          false },    // (Cartridges)
+    { "rs232.rom",      0x4000,     0,                  0,                          false }
 };
 
 static uint8_t *loaded[ROM_COUNT];
@@ -63,6 +65,19 @@ static bool _Find(int rom,char *where,int size) {
     snprintf(where,size,"%sroms/msx/%s",SYSProgramDirectory(),romList[rom].name);
     if (MSXFileSize(where) == (int32_t)romList[rom].size) return true;
     #endif
+    return false;
+}
+
+/**
+ * @brief      Where a cartridge's ROM is, that is kept with the machines'.
+ *
+ * @param[in]  name   It ("rs232.rom")
+ * @param      where  Its name on the storage
+ *
+ * @return     false if it isn't there.
+ */
+bool MSXFindROM(const char *name,char *where,int size) {
+    for (int i = 0;i < ROM_COUNT;i++) if (strcmp(romList[i].name,name) == 0) return _Find(i,where,size);
     return false;
 }
 

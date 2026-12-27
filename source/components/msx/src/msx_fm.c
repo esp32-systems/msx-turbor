@@ -18,7 +18,7 @@
 #include "sound_module.h"
 #include "ym2413_module.h"
 
-#define FM_VOLUME       (4)                                                         // Beside the PSG's
+#define FM_VOLUME       (12)                                                        // Beside the PSG's, in 8ths
 #define FM_BLOCK        (96)
 
 static uint8_t address;
@@ -35,7 +35,7 @@ static void _FMSound(int32_t *mix,int n) {
     for (int i = 0;i < n;i++) {
         position += step;
         while (position >= 0x10000) { position -= 0x10000;before = after;after = made[next++]; }
-        mix[i] += (before + (((after - before) * (int32_t)(position >> 4)) >> 12)) * FM_VOLUME;
+        mix[i] += (before + (((after - before) * (int32_t)(position >> 4)) >> 12)) * FM_VOLUME / 8;
     }
 }
 

@@ -20,7 +20,7 @@ from control import *
 NAME = "the MSX"
 GREETING = "MSXCONTROL"
 ROMS = "msx"
-HAS = "sound regs load type joy menu"
+HAS = "sound regs load type joy menu tape rewind"
 FRAME_RATE = 60
 PARTS = [("CPU","the Z80 or R800"),("Video","the picture, on this core"),("Others","the sound and tape")]
 REGISTERS = ["AF","BC","DE","HL","IX","IY","SP","PC","AF'","BC'","DE'","HL'","I","R","IM","IFF"]
@@ -32,7 +32,7 @@ TYPING = None
 
 ALIASES.update({ "in":"disk","diska":"disk a","diskb":"disk b","carta":"cart a","cartb":"cart b" }) # Old words for them
 
-MACHINES = ["msx1","msx2"]                                                     # MACHINE's
+MACHINES = ["msx1","msx2","msx2+","turbor","turbor-z80"]                      # MACHINE's
 
 DRIVES = { "a":"2","b":"3" }                                                    # As PUT and IN number them
 
@@ -50,11 +50,11 @@ def Cart(link,storage,words,args):
     for slot in [ words[0].lower() ] if words else "ab":
         ShowIn(slot,InDrive(link,"ab".index(slot),*words[1:]))
 
-@Command("machine [msx1|msx2] [r800]","show the machine, or change it, and reset",words = (0,2))
+@Command("machine [msx1|msx2|msx2+|turbor|turbor-z80] [r800]","show the machine, or change it, and reset. A turbo R has both processors",words = (0,2))
 def MachineCommand(link,storage,words,args):
     if words and words[0] not in MACHINES: raise ControlError("It can be " + " or ".join(MACHINES))
     arguments = [ MACHINES.index(words[0]),1 if words[1:] == ["r800"] else 0 ] if words else []
-    model,r800 = link.Command("MACHINE",*arguments).split()
+    model,r800 = link.Command("MACHINE",*arguments,timeout = 60).split()
     print("{0}, with the {1}".format(MACHINES[int(model,16)].upper(),"R800" if r800 == "1" else "Z80"))
 
 @Command("reset [cold]","reset the MSX ; cold clears the memory",words = (0,1))

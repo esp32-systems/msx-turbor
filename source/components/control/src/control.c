@@ -31,6 +31,8 @@
 //      PUT <what> [<file>]         Put a file in, or nothing : 0 and 1 cartridges A and B (and reset), 2 and
 //                                  3 disks A: and B:
 //      MACHINE [<n> <r800>]        Change the machine, 0 MSX1, 1 MSX2, 2 MSX2+, 3 turbo R, 4 turbo R as a Z80, and its processor. OK <n> <r800>
+//      TAPE [<file>]               Put a tape in, or - for none. OK <how far through it, in 100ths> <1 if it is turning> <file>
+//      REWIND                      the tape
 //      IN                          OK <what>:<file>,... for each that is in
 //      REGS                        OK <af> <bc> <de> <hl> <ix> <iy> <sp> <pc> <af'> <bc'>
 //                                     <de'> <hl'> <i> <r> <im> <iff1>
@@ -263,6 +265,16 @@ static void _In(void) {
     }
 }
 
+static void _Tape(void) {
+    char name[FS_MAXFILENAMESIZE+1];
+    if (argumentCount > 1) {
+        if (!_Name(1,name)) { _Error("arguments",0);return; }
+        if (!MSXInsertTape(strcmp(name,"-") == 0 ? NULL : name)) { _Error("it can't be used",0);return; }
+    }
+    _Reply("OK");_AddText(" %X",MSXTapePosition());_AddText(" %X",MSXTapeIsTurning());
+    if (MSXGetTape() != NULL) { strcat(reply," ");_AddHex((const uint8_t *)MSXGetTape(),strlen(MSXGetTape())); }
+}
+
 static void _Machine(void) {
     uint32_t model,r800;
     if (argumentCount > 1) {
@@ -476,6 +488,8 @@ static void _Execute(void) {
     else if (strcmp(word,"PUT") == 0) _Put();
     else if (strcmp(word,"MACHINE") == 0) _Machine();
     else if (strcmp(word,"IN") == 0) _In();
+    else if (strcmp(word,"TAPE") == 0) _Tape();
+    else if (strcmp(word,"REWIND") == 0) { MSXRewindTape();_Reply("OK"); }
     else if (strcmp(word,"LINE") == 0) _Line();
     else if (strcmp(word,"KEYS") == 0) _Keys();
     else if (strcmp(word,"MENU") == 0) _Menu();

@@ -27,6 +27,8 @@
 
 static const char *const machineNames[MSX_MODELS] = { "msx1","msx2","msx2+","turbor","turbor-z80" };    // -machine's
 static const char *machineOption = NULL,*typeOption = NULL,*screenshot = NULL,*dumpFile = NULL;
+static const char *tapeOption = NULL;
+static bool realTapeOption = false;
 static const char *cartOption[2] = { NULL,NULL },*diskOption[2] = { NULL,NULL };
 static int framesOption = 0,typeAt = 300,speedOption = -1;
 static int memoryOption = 0;
@@ -36,11 +38,12 @@ static const char *wavOption = NULL;                                            
 #endif
 
 /**
- * @brief      -load <file> : a cartridge or a disk, as its extension says.
+ * @brief      -load <file> : a cartridge, a disk or a tape, as its extension says.
  */
 static void _LoadOption(const char *name) {
     const char *dot = strrchr(name,'.');
     if (dot != NULL && (strcasecmp(dot,".dsk") == 0 || strcasecmp(dot,".di1") == 0 || strcasecmp(dot,".di2") == 0)) diskOption[0] = name;
+    else if (dot != NULL && (strcasecmp(dot,".cas") == 0 || strcasecmp(dot,".wav") == 0)) tapeOption = name;
     else cartOption[0] = name;
 }
 
@@ -52,6 +55,7 @@ static void _Options(void) {
         char *option = COMArgument(i),*value = COMArgument(i + 1);
         if (strcmp(option,"-r800") == 0) r800Option = true;
         if (strcmp(option,"-firmware") == 0) firmwareOption = true;
+        if (strcmp(option,"-realtape") == 0) realTapeOption = true;
         if (value == NULL) continue;
         if (strcmp(option,"-memory") == 0) memoryOption = atoi(value);
         if (strcmp(option,"-machine") == 0) machineOption = value;
@@ -60,6 +64,7 @@ static void _Options(void) {
         if (strcmp(option,"-cartb") == 0) cartOption[1] = value;
         if (strcmp(option,"-disk") == 0 || strcmp(option,"-diska") == 0) diskOption[0] = value;
         if (strcmp(option,"-diskb") == 0) diskOption[1] = value;
+        if (strcmp(option,"-tape") == 0) tapeOption = value;
         if (strcmp(option,"-type") == 0) typeOption = value;
         if (strcmp(option,"-typeat") == 0) typeAt = atoi(value);
         if (strcmp(option,"-speed") == 0) speedOption = (strcasecmp(value,"max") == 0) ? 0 : atoi(value);
@@ -89,8 +94,18 @@ static void _Unescape(char *out,const char *in,int size) {
  */
 static void _Setup(void) {
     if (speedOption >= 0) MSXSetSpeed(speedOption);
-    for (int i = 0;i < 2;i++) if (cartOption[i] != NULL) MSXInsertCartridge(i,cartOption[i]);
+    if (realTapeOption) MSXSetTapeFast(false);
+    for (int i = 0;i < 2;i++) {
+        static const char *const known[][2] = { { "fmpac","fmpac.rom" },{ "rs232","rs232.rom" } };
+        char where[MSX_PATH_SIZE];
+        const char *name = cartOption[i];
+        if (name == NULL) continue;
+        for (int k = 0;k < 2;k++) if (strcasecmp(name,known[k][0]) == 0 && MSXFindROM(known[k][1],where,sizeof(where))) name = where;
+        if (strcasecmp(name,"scc+") == 0) name = MSX_SOUND_CARTRIDGE;
+        MSXInsertCartridge(i,name);
+    }
     for (int i = 0;i < 2;i++) if (diskOption[i] != NULL) MSXInsertDisk(i,diskOption[i]);
+    if (tapeOption != NULL) MSXInsertTape(tapeOption);
     MSXReset(true);
 }
 
