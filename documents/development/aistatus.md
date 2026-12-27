@@ -6,7 +6,7 @@ Read this first. It is for whoever picks the project up.
 
 ## What it is
 
-An emulator of the MSX family, for the Olimex ESP32-P4-PC and for the PC with SDL3. The MSX1 and MSX2 work, with cartridges and disks. The MSX2+ and the turbo R, which it is named after, are still to be written : `plans.md` has the order.
+An emulator of the MSX family, for the Olimex ESP32-P4-PC and for the PC with SDL3. The MSX1, MSX2, MSX2+ and turbo R all work, with cartridges, disks, tapes and the RS-232. What came after version 1.1 isn't released yet : `changes.md` has it, and `../validation.md` what was tried.
 
 It follows the reference design, `/aux/systems/common/reference.md`.
 
@@ -33,7 +33,29 @@ It follows the reference design, `/aux/systems/common/reference.md`.
 
 - On the board core 1 draws the lines, from copies of the VDP's state. Anything else that draws must wait for it, which `DSPGetFrameBuffer()` does.
 - A line that isn't drawn must still have `VDPSpriteStatus()` called for it.
+- **After changing `sdkconfig`'s memory options, do a clean build for the board.** An old linker script is kept otherwise, and the board restarts for ever with `process_segments`.
+- The code runs from PSRAM (`CONFIG_SPIRAM_XIP_FROM_PSRAM`), which is much of why the R800 is quicker.
+- A turbo R chooses its Z80 by the 1 key, which it reads twice, about 1 and 8 seconds after a reset. `msx_turbor.c` holds it down, then takes it out of what was typed.
+- The Philips disk controller's registers are at $7FF8 and at $BFF8 : games use the second.
+- openMSX draws nothing when it runs flat out. Put its speed back a little before taking a picture.
 - The BIOS reads the keyboard every third interrupt, so each typed key is down for 3 frames, and up for 3.
+
+## Speed on the board, 27th December 2026
+
+A BASIC loop that prints, by `control.py cores` and `bench`. Before is version 1.1.
+
+| Machine | Before : core 0 busy | Now | Before : flat out | Now |
+| --- | --- | --- | --- | --- |
+| MSX1 | 28.4% | 28.0% | 3.05 times | 3.53 |
+| MSX1, R800 | 98.4%, 36 of 50 frames drawn | 52.7% | 0.82 | 1.74 |
+| MSX2 | 28.9% | 28.6% | 2.99 | 3.40 |
+| MSX2, R800 | 96.1% | 49.9% | 0.86 | 1.81 |
+| MSX2+ | | 35.4% | | 3.67 |
+| Turbo R | | 57.0% | | 1.94 |
+| Turbo R, as a Z80 | | 35.6% | | 3.67 |
+
+With that loop all draw every frame now. The heaviest program that was tried on the MSX2+ is Aura Battler Dunbine's YJK pictures, at 73% with every frame drawn.
+On the turbo R, Gun Shot takes 35 to 53%. Fray takes 40 to 56%, but for about 3 seconds early in its opening it is more than the board can do : 56 to 57 frames a second, 42 or 43 of them drawn.
 
 ## Speed, up to 18th December 2026
 

@@ -10,7 +10,8 @@ Newest first.
 - **Tapes** : `.cas` and `.wav`, loaded quickly or as a real one is. A program's own loader is quick as well. BASIC can save.
 - **Every common kind of cartridge**, with battery memory in a file. The FM-PAC, Konami's sound cartridge and MSX-DOS 2 as well.
 - **The RS-232**, on the UEXT connector, or a TCP port on the PC.
-- **More memory** can be chosen, up to 4096K.
+- **More memory** can be chosen, up to 4096K, or 2048K on a turbo R.
+- **More programs run** : disks whose games use the disk controller at $BFF8 (Elite, Arkanoid), 32K cartridges that start at $0000, small ones with banks, and MSX1 programs that write to registers that only the later video chips have.
 - **The SCC is as loud as it should be**, beside the PSG. It was much too quiet.
 - **Tests of its own**, `source/tests/msx/run.py`, which GitHub runs.
 

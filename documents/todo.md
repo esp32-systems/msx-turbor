@@ -1,17 +1,16 @@
 # To do
 
-Outstanding work only. **When something is done, take it out of here**, and tick its box in `development/plans.md` if it has one. As of 25th December 2026.
+Outstanding work only. **When something is done, take it out of here**, and tick its box in `development/plans.md` if it has one. As of 27th December 2026.
 
 ## Emulation
 
-In the order of `development/plans.md` :
-
-- The SCC's volume, beside the PSG's.
-- Tapes.
-- The MSX2+, then the turbo R.
-- The R800 made faster on the board. The Aquarius+'s Z80 reads its code through pointers, which was much quicker there, and might be a way.
-- The RS-232 and modem.
+- **Super Boy III** stops at a blue screen, on the MSX1 and MSX2. It isn't the kind of cartridge : every kind was tried.
+- **Blade Lords** (cartridge) isn't the same as in openMSX. It may be timing.
+- **WonderKid's cartridges** (one copy of Aliens).
+- **Fray's opening on the board**, as a turbo R, is about 5% slow for 3 seconds.
+- **A modem**, behind the RS-232, over the board's network.
 
 ## For the owner
 
-- **There was no game to try after the change of 25th December 2026**, as the test software (`/aux/msx-tests`) isn't on this PC. Try some with each kind of cartridge.
+- **The RS-232 on the UEXT connector** hasn't been tried with anything wired to it.
+- **Play some games**, and listen. The tests looked at how each starts.

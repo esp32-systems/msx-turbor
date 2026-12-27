@@ -18,11 +18,22 @@ The owner asked for each system to be brought up to `common/reference.md`.
 ### Put off till later
 
 - **Should the R800 and Z80 be made from the Aquarius+'s Z80 ?** It is quicker, but the R800's timing would have to be fitted to it and tested again.
-- **The later machines' ROMs** (4MB for the turbo R) will need adding to `roms.md` and the application's list. It might ask only for the chosen machine's.
+
+## The rest of the machines (27th December 2026)
+
+- [x] The MSX2+ : YJK, scrolling, MSX-MUSIC, kanji, its own programs
+- [x] The turbo R : R800, S1990, PCM, timer, MSX-DOS 2, and as a Z80
+- [x] A quicker R800 on the board
+- [x] Tapes
+- [x] The SCC's volume
+- [x] Every common kind of cartridge
+- [x] The RS-232
+- [x] The owner's software, against openMSX
+- [ ] The modem
 
 ---
 
-What follows is the first plan, from 15th December 2026. Steps 1 and 2 of its order of work are done, and most of 5 and 7. Names of files and keys in it are those of the time.
+What follows is the first plan, from 15th December 2026. All of its order of work is done but the modem (part of 6). Names of files and keys in it are those of the time.
 
 ## MSX turbo R emulator : plan
 
