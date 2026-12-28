@@ -9,7 +9,7 @@
 // *******************************************************************************************
 // *******************************************************************************************
 //
-//      Each is a file in /roms/msx-turbor on the storage. Only the chosen machine's are in memory, as the turbo R's
+//      Each is a file in /msx-turbor/system on the storage. Only the chosen machine's are in memory, as the turbo R's
 //      is 4MB. Some can be missing : the machine works without what they are for.
 //
 //      On the PC, one that isn't on the storage is looked for in roms/msx-turbor beside the program as well.
@@ -59,7 +59,7 @@ static uint8_t *quickROMs[ROM_COUNT];                                           
  * @return     false if it isn't there, or is the wrong size.
  */
 static bool _Find(int rom,char *where,int size) {
-    snprintf(where,size,"/roms/msx-turbor/%s",romList[rom].name);
+    snprintf(where,size,"/msx-turbor/system/%s",romList[rom].name);
     if (MSXFileSize(where) == (int32_t)romList[rom].size) return true;
     #ifdef RUNTIME
     snprintf(where,size,"%sroms/msx-turbor/%s",SYSProgramDirectory(),romList[rom].name);

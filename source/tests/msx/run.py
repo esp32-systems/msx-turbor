@@ -82,7 +82,7 @@ def Machine(work,machine,code):                                                 
     if len(data) > 0xC0: data = start + b"\xC3" + W(0x200) + bytes(0x200 - len(start) - 3) + code + STOP
     data = bytearray(data.ljust(0x8000,b"\0"))
     for a in range(0xE1,0xF3,3): data[a:a + 3] = b"\xC3\0\0"                    # The tape routines' places
-    folder = os.path.join(work,"roms/msx-turbor")
+    folder = os.path.join(work,"msx-turbor/system")
     os.makedirs(folder,exist_ok = True)
     for name,size in SIZES[machine].items():
         with open(os.path.join(folder,name),"wb") as f: f.write(bytes(data) if size == 0x8000 else bytes(size))
@@ -299,7 +299,7 @@ def Serial(work):
 # *******************************************************************************************
 
 def BASIC(work):
-    roms = os.path.join(BUILD,"roms/msx-turbor")
+    roms = os.path.join(BUILD,"msx-turbor/system")
     for machine,needs in (("msx1",("msx1.rom",)),("msx2",SIZES["msx2"]),("msx2+",SIZES["msx2+"]),("turbor",("turbor.rom",)),("turbor-z80",("turbor.rom",))):
         if not all(os.path.exists(os.path.join(roms,n)) for n in needs):
             print("{0}'s BASIC : left out, as its ROMs aren't in build/roms/msx-turbor".format(machine));continue

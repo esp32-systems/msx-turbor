@@ -4,7 +4,7 @@ Each machine needs its own : one for the MSX1, three each for the MSX2 and MSX2+
 
 ## Where they go
 
-**`/roms/msx-turbor/` on the SD card**, each as a file of its own, with the name it has below. Make the two directories, and put them there.
+**`/msx-turbor/system/` on the SD card**, each as a file of its own, with the name it has below. Make the two directories, and put them there.
 
 - If the machine that is chosen has any missing, or the wrong size, the display lists them. It starts by itself when they are there. If another machine has all of its ROMs, that one starts instead.
 - Or send them from the PC to a board that is running, even one that is waiting for them : `python3 source/scripts/control.py roms`.

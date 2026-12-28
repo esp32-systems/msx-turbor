@@ -120,7 +120,7 @@ static void _ChangeMachine(int direction) {
         if (missing == NULL) missing = MSXMissingROM(m);
     } while (MSXMissingROM(m) != NULL && m != MSXGetModel());
     if (m != MSXGetModel()) { STGLoading();MSXSetModel(m); }
-    if (missing != NULL) _Say("%s isn't in /roms/msx-turbor",missing); else _Say("It has been reset");
+    if (missing != NULL) _Say("%s isn't in /msx-turbor/system",missing); else _Say("It has been reset");
 }
 
 static void _Processor(char *buffer,int size) { snprintf(buffer,size,"%s",MSXHasR800() ? "R800" : "Z80"); }
@@ -312,7 +312,7 @@ static void _ChooseEntry(void) {
     const char *file = name;
     if (entry < specials) {                                                         // Not a file here
         static const char *const roms[4] = { NULL,"fmpac.rom",NULL,"rs232.rom" };
-        if (roms[entry] != NULL && !MSXFindROM(roms[entry],name,sizeof(name))) { _Say("%s isn't in /roms/msx-turbor",roms[entry]);return; }
+        if (roms[entry] != NULL && !MSXFindROM(roms[entry],name,sizeof(name))) { _Say("%s isn't in /msx-turbor/system",roms[entry]);return; }
         if (roms[entry] == NULL) file = (entry == 0) ? NULL : MSX_SOUND_CARTRIDGE;
     } else {
         strcpy(name,directory);
