@@ -2,7 +2,7 @@
 
 Newest first.
 
-## Not released yet
+## 28th December 2026 : version 1.4
 
 - **On the SD card, everything is in `/msx-turbor`** : the ROMs in `/msx-turbor/system`, which were in `/roms`. It was `/msx` for the rest. Move yours, or it won't find them.
 - **The MSX1's video chip is more like its TMS9929A** : writing a register moves its memory address too, and in screen 2 register 3 masks the patterns as well as the colours. The MSX2 and later aren't changed, as their chips do neither.
