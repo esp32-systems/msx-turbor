@@ -92,7 +92,7 @@ Print Screen opens it over the display, and the MSX stops until it is closed. Up
 | Firmware | On starts the Panasonic's own programs, on the MSX2+ and turbo R. It is reset |
 | Speed | Normal, 2, 4 or 8 times, or Turbo |
 
-The machine, processor, memory, firmware, how tapes load and the speed are kept, in `msx.cfg` (on the SD card, in `/msx`). Each machine's own settings, that BASIC's `SET` commands change, are kept beside it in a `.cmos` file, and the Panasonics' battery memory in a `.sram` file.
+The machine, processor, memory, firmware, how tapes load and the speed are kept, in `msx.cfg` (on the SD card, in `/msx-turbor`). Each machine's own settings, that BASIC's `SET` commands change, are kept beside it in a `.cmos` file, and the Panasonics' battery memory in a `.sram` file.
 
 ## Cartridges
 
@@ -108,7 +108,7 @@ They can be plain ROMs up to 64K, or bigger ones that switch banks. Which kind o
 | `[Any16]`, `[Any8]` | Copies of games that were changed, with 16K or 8K banks |
 | `[DOS2]`, `[FMPAC]`, `[RS232]` | MSX-DOS 2, the FM-PAC, and a serial port |
 
-**Battery memory** is kept in a file with the cartridge's name and `.sram`, in `/msx` on the SD card.
+**Battery memory** is kept in a file with the cartridge's name and `.sram`, in `/msx-turbor` on the SD card.
 
 At the top of the list of cartridges are some that aren't files there :
 

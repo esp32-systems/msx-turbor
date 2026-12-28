@@ -19,7 +19,7 @@ from control import *
 
 NAME = "the MSX"
 GREETING = "MSXCONTROL"
-ROMS = "msx"
+ROMS = "msx-turbor"
 HAS = "sound regs load type joy menu tape rewind"
 FRAME_RATE = 60
 PARTS = [("CPU","the Z80 or R800"),("Video","the picture, on this core"),("Others","the sound and tape")]

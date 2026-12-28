@@ -4,6 +4,7 @@ Newest first.
 
 ## Not released yet
 
+- **Its directories on the SD card have the same name as the project** : `/msx` is now `/msx-turbor`, and `/roms/msx` is `/roms/msx-turbor`. Rename yours, or it won't find your files.
 - **The MSX1's video chip is more like its TMS9929A** : writing a register moves its memory address too, and in screen 2 register 3 masks the patterns as well as the colours. The MSX2 and later aren't changed, as their chips do neither.
 
 ## 28th December 2026 : version 1.3

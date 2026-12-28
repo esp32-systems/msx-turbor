@@ -4,11 +4,11 @@ Each machine needs its own : one for the MSX1, three each for the MSX2 and MSX2+
 
 ## Where they go
 
-**`/roms/msx/` on the SD card**, each as a file of its own, with the name it has below. Make the two directories, and put them there.
+**`/roms/msx-turbor/` on the SD card**, each as a file of its own, with the name it has below. Make the two directories, and put them there.
 
 - If the machine that is chosen has any missing, or the wrong size, the display lists them. It starts by itself when they are there. If another machine has all of its ROMs, that one starts instead.
 - Or send them from the PC to a board that is running, even one that is waiting for them : `python3 source/scripts/control.py roms`.
-- **On the PC** the "SD card" is the `-storage` directory, so it is `roms/msx/` in that. If they aren't there, `build/roms/msx/`, beside the program, is looked in. That is where `getroms.py` puts them.
+- **On the PC** the "SD card" is the `-storage` directory, so it is `roms/msx-turbor/` in that. If they aren't there, `build/roms/msx-turbor/`, beside the program, is looked in. That is where `getroms.py` puts them.
 
 ## What is needed
 
@@ -42,7 +42,7 @@ It starts without these, but something is missing.
 - **From your own machines.**
 - No place was found that is known to be allowed to give them away.
 
-If you have them under other names, or in a zip file, this finds them by their SHA-256, and puts them in `build/roms/msx` with the right ones :
+If you have them under other names, or in a zip file, this finds them by their SHA-256, and puts them in `build/roms/msx-turbor` with the right ones :
 
 ```
 python3 source/scripts/getroms.py <directory or .zip>

@@ -13,12 +13,12 @@
 #
 #       They can't be downloaded from anywhere that is known to be allowed to give them away, so this looks
 #       through what you have, and in zip files, for the right ones, by their SHA-256. They are put in
-#       build/roms/msx with their right names, where the PC's emulator looks as well as in /roms/msx
+#       build/roms/msx-turbor with their right names, where the PC's emulator looks as well as in /roms/msx-turbor
 #       on its storage. "control.py roms" sends them from there to the SD card. See documents/roms.md.
 #
 import hashlib,os,sys,zipfile
 
-TARGET = os.path.join(os.path.dirname(os.path.abspath(__file__)),"../../build/roms/msx")
+TARGET = os.path.join(os.path.dirname(os.path.abspath(__file__)),"../../build/roms/msx-turbor")
 ROMS = {                                                                        # Bytes, and SHA-256
     "msx1.rom":(32768,"bbc474afbf3a0a9f8f3ed7ed59a86fa526c3a21487ffa211636c4082a9e61bd5"),
     "msx2.rom":(32768,"4bc4ae85ca5f28246cd3e7b7e017d298ddd375603657f84ef2c7954bc2d9b919"),

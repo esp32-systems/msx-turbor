@@ -159,7 +159,7 @@ static bool _StartMachine(MSXMODEL model) {
         static ROMFILE needed[8];
         for (int i = 0;(needed[i].name = MSXNeededROM(model,i,&needed[i].size)) != NULL;i++) { }
         CTLSetWaiting(true);
-        if (!ROMLoad("msx",needed,CTLUpdate)) return false;
+        if (!ROMLoad("msx-turbor",needed,CTLUpdate)) return false;
         CTLSetWaiting(false);
         for (int i = 0;needed[i].name != NULL;i++) ROMFree(&needed[i]);             // (It reads them itself.)
     }

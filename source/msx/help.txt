@@ -16,6 +16,6 @@
 
 Print Screen (or F12) the menu, Scroll Lock the debugger, Ctrl-F12 turbo, Ctrl-Escape reset.
 
-Its ROMs go in roms/msx on the storage : see documents/roms.md.
+Its ROMs go in roms/msx-turbor on the storage : see documents/roms.md.
 
 Example : msx -machine msx2 -disk games/disk1.dsk

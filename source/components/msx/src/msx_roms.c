@@ -9,10 +9,10 @@
 // *******************************************************************************************
 // *******************************************************************************************
 //
-//      Each is a file in /roms/msx on the storage. Only the chosen machine's are in memory, as the turbo R's
+//      Each is a file in /roms/msx-turbor on the storage. Only the chosen machine's are in memory, as the turbo R's
 //      is 4MB. Some can be missing : the machine works without what they are for.
 //
-//      On the PC, one that isn't on the storage is looked for in roms/msx beside the program as well.
+//      On the PC, one that isn't on the storage is looked for in roms/msx-turbor beside the program as well.
 //
 //      On the board the BIOS is copied to internal RAM, if there is room, as it is quicker.
 //
@@ -59,10 +59,10 @@ static uint8_t *quickROMs[ROM_COUNT];                                           
  * @return     false if it isn't there, or is the wrong size.
  */
 static bool _Find(int rom,char *where,int size) {
-    snprintf(where,size,"/roms/msx/%s",romList[rom].name);
+    snprintf(where,size,"/roms/msx-turbor/%s",romList[rom].name);
     if (MSXFileSize(where) == (int32_t)romList[rom].size) return true;
     #ifdef RUNTIME
-    snprintf(where,size,"%sroms/msx/%s",SYSProgramDirectory(),romList[rom].name);
+    snprintf(where,size,"%sroms/msx-turbor/%s",SYSProgramDirectory(),romList[rom].name);
     if (MSXFileSize(where) == (int32_t)romList[rom].size) return true;
     #endif
     return false;
