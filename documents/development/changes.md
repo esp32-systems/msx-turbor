@@ -4,7 +4,7 @@ Newest first.
 
 ## 28th December 2026 : version 1.3
 
-- **Shift-Pause goes to the launcher's menu**, on a board that has the launcher.
+- **Shift-Pause goes to the launcher's menu**, and so does Ctrl-Alt-AltGr with Shift, on a board that has the launcher.
 - **`control.py cores`** says how fast a 50Hz machine is beside a real one. It thought that all of them were 60Hz.
 - **The debugger's keys are the same in every one of these emulators.** Up and Down move its memory, and Escape runs it. They are all in `documents/usage.md`.
 - **The debugger's cycles are those since the frame began**, in decimal.
