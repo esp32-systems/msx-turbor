@@ -6,6 +6,7 @@
   -cart <file>        cartridge A (.rom, or fmpac, scc+ or rs232) ; -cartb cartridge B
   -disk <image>       disk A: (720K or 360K .dsk) ; -diskb drive B:
   -tape <file>        a tape (.cas or .wav) ; -realtape loads it at the real speed
+  -modem              the RS-232 has a modem, that dials hosts on the network
   -speed <n>          run at n times the speed (1-16) ; 0, or max, is flat out
   -type <text>        type it once started : \n is RETURN
   -typeat <n>         at frame n (default 300 ; the others need 700)

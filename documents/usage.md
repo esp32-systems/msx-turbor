@@ -31,6 +31,7 @@ Options go after `ARGS=`, in quotes : `make -C source/msx run ARGS="-machine msx
 | `-tape <file>` | Put in a tape, `.cas` or `.wav` |
 | `-realtape` | Tapes load as slowly as real ones |
 | `-uart` | The RS-232 is TCP port 6511 on this PC |
+| `-modem` | The RS-232 has a modem, that dials hosts on the network |
 | `-speed <n>` | Run at n times the speed, 1 to 16. 0 or `max` is as fast as it will go |
 | `-type <text>` | Type this. `\n` is RETURN |
 | `-typeat <n>` | Start typing at frame n. It is 300 unless given, and the others need 700 |
@@ -146,6 +147,24 @@ _COMINI("0:8N1XHNNN",9600,9600)         9600 baud
 _COMTERM                                a terminal
 OPEN "COM:" FOR OUTPUT AS #1            or in a program
 ```
+
+### The modem
+
+"The RS-232 has" in the menu changes the connector for a modem, as those made for old computers that use WiFi. The board needs its network cable. In `_COMTERM`, or a terminal program :
+
+| Type | |
+| --- | --- |
+| `ATDT host:port` | Dial : `ATDT bbs.example.org:6400`. The port is 23 if there isn't one |
+| `ATDL` | Dial the last one again |
+| `+++` | Back to commands, with a second of nothing before and after it |
+| `ATO` | Go on with the call |
+| `ATH` | Hang up |
+| `ATE0`, `ATV0`, `ATQ1` | No echo, results as numbers, or none |
+| `ATS2=n`, `ATS12=n` | The character of `+++`, and the pause (in 50ths of a second) |
+| `ATNET0`, `ATNET1`, `ATNET2` | Telnet's own commands are never taken out of what comes, always are, or are for port 23 (the usual) |
+| `ATZ` | As it was at the start |
+
+For a program that sends files with port 23, `ATNET0` may be needed. Nothing is kept when the emulator closes. The connection isn't encrypted.
 
 
 ## The debugger

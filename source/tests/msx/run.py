@@ -19,6 +19,8 @@
 import os,shutil,socket,struct,subprocess,sys,tempfile,time,wave
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0,os.path.join(HERE,"../../scripts"))
+import control
 BUILD = os.path.join(HERE,"../../../build")
 PROGRAM = os.path.join(BUILD,"msx" + (".exe" if os.name == "nt" else ""))
 CLOCK = 3579545
@@ -292,6 +294,79 @@ def Serial(work):
     p.kill();p.wait()
     Check("The RS-232",got == b"HELLO",repr(got))
 
+class Dialler:                                                                  # An MSX that sends what is poked in its memory to
+    LEFT,CAME,NEXT,SEND,RECEIVE = 0xC000,0xC002,0xC004,0xC100,0xD000            # the RS-232, and keeps what comes
+    def __init__(self,work):
+        base = 0x200
+        code = Out(0x87,0x76) + Out(0x85,6) + Out(0x85,0) + Out(0x81,0) * 3 + Out(0x81,0x40) + Out(0x81,0x4E) + Out(0x81,0x37)     # 19200 baud
+        code += Poke(self.LEFT,0) + LDHL(self.RECEIVE) + b"\x22" + W(self.CAME) + LDHL(self.SEND) + b"\x22" + W(self.NEXT)
+        loop = base + len(code)
+        take = In(0x80) + b"\x2A" + W(self.CAME) + b"\x77\x23\x22" + W(self.CAME)
+        code += In(0x82) + Store(0xC006) + In(0x81) + b"\xE6\x02\x28" + bytes((len(take),)) + take
+        code += Load(self.LEFT) + b"\xB7\xCA" + W(loop) + b"\x2A" + W(self.NEXT) + b"\x7E\xD3\x80\x23\x22" + W(self.NEXT) + LDHL(self.LEFT) + b"\x35\xC3" + W(loop)
+        Machine(work,"msx1",code + bytes(0xC0))                                     # (It is only put at $200 if it is long)
+        cart = os.path.join(work,"serial [RS232].rom")
+        with open(cart,"wb") as f: f.write(b"AB".ljust(0x4000,b"\0"))
+        with socket.socket() as s: s.bind(("127.0.0.1",0));port = str(s.getsockname()[1])
+        self.process = subprocess.Popen([ PROGRAM,"-storage",work,"-headless","-speed","4","-machine","msx1","-cart",cart,"-modem","-control",port ],
+                                        stdout = subprocess.DEVNULL,stderr = subprocess.DEVNULL)
+        for i in range(50):
+            time.sleep(0.1)
+            try: self.link = control.Link("tcp:127.0.0.1:" + port);break
+            except (OSError,control.ControlError): pass
+        time.sleep(0.3);self.seen = self.RECEIVE
+    def Close(self): self.process.kill();self.process.wait()
+    def Send(self,data):
+        control.WriteMemory(self.link,self.SEND,data);control.WriteMemory(self.link,self.NEXT,W(self.SEND))
+        control.WriteMemory(self.link,self.LEFT,bytes((len(data),)))
+    def Get(self,end,seconds = 8):                                              # What has come since the last time, once it ends so
+        start = time.time()
+        while True:
+            now = struct.unpack("<H",control.ReadMemory(self.link,self.CAME,2))[0]
+            got = control.ReadMemory(self.link,self.seen,now - self.seen) if now > self.seen else b""
+            if got.endswith(end) or time.time() - start > seconds: self.seen = now;return got
+            time.sleep(0.02)
+    def Ask(self,line,end = b"\r\nOK\r\n"): self.Send(line + b"\r");return self.Get(end)
+    def Carrier(self): return control.ReadMemory(self.link,0xC006,1)[0] & 1 == 0
+
+def Modem(work):
+    host = socket.create_server(("127.0.0.1",0));port = host.getsockname()[1];host.settimeout(8)
+    with socket.socket() as s: s.bind(("127.0.0.1",0));closed = s.getsockname()[1]
+    m = Dialler(work)
+    def Same(name,got,want): Check("The modem : " + name,got == want,repr(got))
+    try:
+        Same("it answers",m.Ask(b"at"),b"at\r\r\nOK\r\n")
+        Same("no echo",(m.Ask(b"ATE0"),m.Ask(b"AT"))[1],b"\r\nOK\r\n")
+        Same("a register",(m.Ask(b"ATS7=33"),m.Ask(b"ATS7?"))[1],b"\r\n033\r\n\r\nOK\r\n")
+        Same("a mistake",m.Ask(b"AT*",b"ERROR\r\n"),b"\r\nERROR\r\n")
+        Same("a backspace",m.Ask(b"AT*\x08"),b"\r\nOK\r\n")
+        Same("numbers",(m.Ask(b"ATV0",b"0\r"),m.Ask(b"ATV1"))[0],b"0\r")
+        Same("nobody there",m.Ask(b"ATDT127.0.0.1:%d" % closed,b"NO CARRIER\r\n"),b"\r\nNO CARRIER\r\n")
+        Same("no carrier yet",m.Carrier(),False)
+        Same("it dials",m.Ask(b"ATDT 127.0.0.1:%d" % port,b"CONNECT\r\n"),b"\r\nCONNECT\r\n")
+        call = host.accept()[0];call.settimeout(8);time.sleep(0.1)
+        Same("a carrier",m.Carrier(),True)
+        every = bytes(range(256)) * 8
+        call.sendall(every + b"END");Same("2K comes, every byte",m.Get(b"END"),every + b"END")
+        m.Send(bytes(range(1,256)));got = b""
+        while len(got) < 255: got += call.recv(999) or b"closed"
+        Same("and goes",got,bytes(range(1,256)))
+        time.sleep(0.6);m.Send(b"+++");Same("+++",m.Get(b"OK\r\n"),b"\r\nOK\r\n")
+        Same("which the other end sees",call.recv(99),b"+++")
+        Same("back again",m.Ask(b"ATO",b"CONNECT\r\n"),b"\r\nCONNECT\r\n")
+        m.Send(b"a+++b");time.sleep(0.6);Same("not without a pause",(call.recv(99),m.Get(b"",0)),(b"a+++b",b""))
+        call.sendall(b"bye");call.close()
+        Same("the other end hangs up",m.Get(b"NO CARRIER\r\n"),b"bye\r\nNO CARRIER\r\n")
+        m.Ask(b"ATNET1");m.Ask(b"ATDL",b"CONNECT\r\n");call = host.accept()[0];call.settimeout(8)
+        call.sendall(b"A\xFF\xFB\x01B\xFF\xFD\x18C\xFF\xFA\x18\x01\xFF\xF0D\xFF\xFFE")
+        Same("telnet's commands aren't seen",m.Get(b"E"),b"ABCD\xFFE");time.sleep(0.2)
+        Same("and are answered",call.recv(99),b"\xFF\xFD\x01\xFF\xFC\x18")
+        m.Send(b"x\xFFy");time.sleep(0.2);Same("its 255 is sent twice",call.recv(99),b"x\xFF\xFFy")
+        time.sleep(0.6);m.Send(b"+++");m.Get(b"OK\r\n");call.recv(99);m.Ask(b"ATH")
+        Same("it hangs up",(call.recv(99),m.Carrier()),(b"",False))
+        Same("A/",(m.Ask(b"ATI",b"OK\r\n"),m.Send(b"A/"),m.Get(b"OK\r\n"))[2],b"\r\nMSX EMULATOR NETWORK MODEM\r\n\r\nOK\r\n")
+    finally: m.Close();host.close()
+
 # *******************************************************************************************
 #
 #                                   Part 2 : with the MSX's ROMs
@@ -315,7 +390,7 @@ def BASIC(work):
 if not os.path.exists(PROGRAM): sys.exit("There is no build/msx : make -C source/msx emulator")
 work = tempfile.mkdtemp(prefix = "msx-",dir = BUILD)
 try:
-    for test in (Processor,Memory,Video,Sound,Cartridges,Tapes,Keys,Serial,BASIC): test(work)
+    for test in (Processor,Memory,Video,Sound,Cartridges,Tapes,Keys,Serial,Modem,BASIC): test(work)
 finally: shutil.rmtree(work)
 print("All right" if wrong == 0 else "{0} wrong".format(wrong))
 sys.exit(wrong != 0)

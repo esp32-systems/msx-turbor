@@ -53,6 +53,7 @@ static const struct {
     { "memory",0,4096,MSXGetMemory,MSXSetMemory },                                  // At least this, in K
     { "firmware",0,1,_GetFirmware,_SetFirmware },                                   // Panasonic's own programs
     { "fasttape",0,1,_GetTape,_SetTape },                                           // Tapes load quickly
+    { "modem",0,1,MDMIsOn,MDMSetOn },                                               // On the RS-232, not the connector
     { "speed",0,MSX_MAX_SPEED,MSXGetSpeed,MSXSetSpeed }                             // Times real speed, 0 for flat out
 };
 

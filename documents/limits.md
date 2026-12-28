@@ -34,4 +34,4 @@ What isn't emulated, or isn't exactly.
 
 - **It has no control lines** (DTR, RTS, CTS and DSR) : the connector has only the two data wires. The program is told that the other end is always ready.
 - **Bytes go and come at one speed**, the one that it sends at.
-- **There is no modem.**
+- **The modem only dials.** It doesn't answer calls, dropping DTR doesn't hang up, and it connects as fast as the MSX can take it, whatever speed is asked for.

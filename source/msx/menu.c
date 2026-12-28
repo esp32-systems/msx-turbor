@@ -217,6 +217,9 @@ static void _Rewind(void) { MSXRewindTape();_Say("It is at the start"); }
 static void _TapesLoad(char *buffer,int size) { snprintf(buffer,size,"%s",MSXIsTapeFast() ? "Quickly" : "At real speed"); }
 static void _ChangeTapesLoad(int direction) { (void)direction;MSXSetTapeFast(!MSXIsTapeFast()); }
 
+static void _Serial(char *buffer,int size) { snprintf(buffer,size,"%s",MDMIsOn() ? "A modem" : "The connector"); }
+static void _ChangeSerial(int direction) { (void)direction;MDMSetOn(!MDMIsOn()); }
+
 static const ITEM items[] = {
     { "Reset",NULL,NULL,_Reset },
     { "Reset, clearing the memory",NULL,NULL,_ColdReset },
@@ -228,6 +231,7 @@ static const ITEM items[] = {
     { "Tape",_TapeName,NULL,_BrowseTape },
     { "Rewind the tape",_Position,NULL,_Rewind },
     { "Tapes load",_TapesLoad,_ChangeTapesLoad,NULL },
+    { "The RS-232 has",_Serial,_ChangeSerial,NULL },
     { NULL,NULL,NULL,NULL },
     { "Machine",_Machine,_ChangeMachine,NULL },
     { "Processor",_Processor,_ChangeProcessor,NULL },

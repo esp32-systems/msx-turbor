@@ -71,6 +71,8 @@ const char *MSXGetTape(void);
 void MSXRewindTape(void);
 bool MSXTapeIsTurning(void);
 int MSXTapePosition(void);                                                          // 0-100
+void MDMSetOn(int on);                                                              // The RS-232 has a modem (msx_modem.c), not the connector
+int MDMIsOn(void);
 void MSXSetTapeFast(bool on);                                                       // As fast as it can be, or as a real one
 bool MSXIsTapeFast(void);
 bool MSXTapeIsLoading(void);                                                        // A program's own loader is reading it, quickly

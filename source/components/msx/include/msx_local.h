@@ -233,3 +233,9 @@ void RS2Initialise(void);                                                       
 void RS2Reset(void);
 void RS2Update(void);
 void RS2Remove(void);
+
+void MDMWrite(uint8_t b);                                                           // msx_modem.c : for the RS-232 only
+int MDMRead(void);
+void MDMUpdate(void);
+void MDMHangUp(void);
+bool MDMHasCarrier(void);

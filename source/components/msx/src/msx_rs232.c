@@ -66,7 +66,7 @@ static uint8_t _In(uint16_t port) {
             status &= ~STATUS_HAS_COME;_Interrupt();
             return data;
         case 1: RS2Update();return status;
-        case 2: return 0x7E & ~0x80;                                                // There is always CTS and a carrier.
+        case 2: return (MDMIsOn() && !MDMHasCarrier()) ? 0x7F : 0x7E;               // Always CTS, and a carrier but for a modem without a call.
         case 4: case 5: case 6: {
             const int n = (port & 7) - 4;
             highNext[n] = !highNext[n];
@@ -78,7 +78,7 @@ static uint8_t _In(uint16_t port) {
 
 static void _Out(uint16_t port,uint8_t v) {
     switch (port & 7) {
-        case 0: COMUartWrite(v);break;
+        case 0: if (MDMIsOn()) MDMWrite(v); else COMUartWrite(v);break;
         case 1:
             if (wantsMode) { wantsMode = false;mode = v;_SetUp();break; }
             command = v;
@@ -109,10 +109,12 @@ static void _Out(uint16_t port,uint8_t v) {
  * @brief      See if a byte has come. Once a line, and when the status is read.
  */
 void RS2Update(void) {
-    if (!present || (command & COMMAND_RECEIVE) == 0 || (status & STATUS_HAS_COME)) return;
+    if (!present) return;
+    MDMUpdate();
+    if ((command & COMMAND_RECEIVE) == 0 || (status & STATUS_HAS_COME)) return;
     const uint64_t now = MSXClock();
     if (now < nextByte) return;
-    const int byte = COMUartRead();
+    const int byte = MDMIsOn() ? MDMRead() : COMUartRead();
     if (byte < 0) return;
     data = byte;status |= STATUS_HAS_COME;nextByte = now + byteClocks;
     _Interrupt();
@@ -133,4 +135,4 @@ void RS2Reset(void) {
     memset(counter,0,sizeof(counter));memset(highNext,0,sizeof(highNext));memset(counterMode,0x30,sizeof(counterMode));
 }
 
-void RS2Remove(void) { present = false; }
+void RS2Remove(void) { present = false;MDMHangUp(); }

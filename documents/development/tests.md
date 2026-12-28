@@ -2,7 +2,7 @@
 
 | Test | |
 | --- | --- |
-| `python3 source/tests/msx/run.py` | The processors, memory, video, sound, cartridges, tapes, keys and RS-232, with ROMs of its own, then each machine's BASIC if its ROMs are there. Half a minute. GitHub runs it too |
+| `python3 source/tests/msx/run.py` | The processors, memory, video, sound, cartridges, tapes, keys, RS-232 and modem, with ROMs of its own, then each machine's BASIC if its ROMs are there. Half a minute. GitHub runs it too |
 | `make -C source/tests/vdp` | The V9958 against openMSX, 945 tests. 20 to 30 minutes, as openMSX runs at the real speed |
 | `source/tests/r800/run.sh` | The R800's timing against openMSX's turbo R, 878 tests. A few minutes |
 

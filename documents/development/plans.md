@@ -29,7 +29,7 @@ The owner asked for each system to be brought up to `common/reference.md`.
 - [x] Every common kind of cartridge
 - [x] The RS-232
 - [x] The owner's software, against openMSX
-- [ ] The modem
+- [x] The modem (it dials ; it doesn't answer)
 
 ---
 
