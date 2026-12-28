@@ -141,6 +141,22 @@ def Video(work):                                                                
     def Lines(): return sum(pixels[(y * width + width // 2) * 3:][:3] != pixels[(height * 3 // 4 * width + width // 2) * 3:][:3] for y in range(height))
     Check("The V9958 fills a rectangle",got == b"\x77\x77\x00",got.hex())
     Check("and shows it : 16 lines",44 <= Lines() <= 52,str(Lines()))
+    #       The MSX1's older chip has one place for an address and a register's value, and its R3 masks screen 2's patterns.
+    #       The later ones do neither. Here characters 8 and 9 are 0 and 1, if the patterns are masked.
+    code = VDP(0,2) + VDP(1,0x80) + VDP(2,6) + VDP(3,0x80) + VDP(4,0) + VDP(5,0x36) + VDP(6,7) + VDP(7,1)
+    code += VRAM(0x1800,[ 8,9 ]) + VRAM(0x1B00,[ 0xD0 ]) + VRAM(0,[ 0xFF ] * 8 + [ 0 ] * 8) + VRAM(0x40,[ 0 ] * 8 + [ 0xFF ] * 8) + VRAM(0x2000,[ 0x64 ] * 16)
+    code += VRAM(0x0701,[ 0 ]) + VRAM(0x1234,[ 0 ]) + VRAM(0x1234,[]) + VDP(7,1) + Out(0x98,0x99)
+    code += b"".join(Out(0x99,a & 0xFF) + Out(0x99,a >> 8) + In(0x98) + Store(to) for a,to in ((0x0701,0xC000),(0x1234,0xC001))) + VDP(1,0xC0)
+    for machine,address,first in (("msx1",b"\x99\0","6"),("msx2",b"\0\x99","4")):
+        Machine(work,machine,code)
+        got = Run(work,60,"-machine",machine)[0xC000:0xC002]
+        data = open(os.path.join(work,"shot"),"rb").read()
+        row = data.split(b"\n",3)[3][(24 * 3 + 10) * 1280 * 3:][:1280 * 3]
+        seen = [ row[x * 3:x * 3 + 3] for x in range(0,1280,2) ]
+        reds = [ n for n,c in enumerate(seen) if c[0] > c[2] + 50 ];blues = [ n for n,c in enumerate(seen) if c[2] > c[0] + 50 ]
+        Check(machine.upper() + " : writing a video register " + ("moves" if machine == "msx1" else "doesn't move") + " the address",got == address,got.hex())
+        Check("and R3 " + ("masks" if machine == "msx1" else "doesn't mask") + " the patterns",reds != [] and blues != [] and (reds[0] < blues[0]) == (first == "6"),
+              str((reds[:1],blues[:1])))
 
 def Sound(work):
     code = PSG(0,254) + PSG(1,0) + PSG(7,0xBE) + PSG(8,15)

@@ -5,7 +5,7 @@ What isn't emulated, or isn't exactly.
 ## The machine
 
 - **It runs a line at a time.** The processor runs a line's worth of T-states, then the other parts catch up. A change to the video part of the way along a line shows on all of it.
-- **The video is always a V9958**, on the MSX1 as well, with colours like a TMS9918's. An MSX1 program that relies on the older chip's faults can look different.
+- **The video is always a V9958**, on the MSX1 as well, with colours like a TMS9918's, and its registers, address and masks. An MSX1 program that relies on the older chip's faults can look different.
 - **When it is late**, it doesn't draw every frame. The sprites' flags are still worked out on those, so collisions aren't missed.
 - **On the board a turbo R can be a little late** for a few seconds. Fray's opening was at 0.93 to 0.95 of its speed for about 3 seconds. Everything else that was measured kept to full speed.
 - **The MSX1 has no disk drives.**

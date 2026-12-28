@@ -233,6 +233,7 @@ static void KEEPINRAM(_VDPMultiColour)(int y,uint8_t *p,const uint8_t *cmap) {
  */
 static void KEEPINRAM(_VDPPatterns)(int y,uint8_t *p,const uint8_t *cmap,bool graphic1) {
     uint32_t nm = _NameMask(),pm = _PatternMask(),cm = _ColourMask();
+    if (vdpIsOld && !graphic1) pm &= cm | ~0x7C0u;                                  // R#3's lowest five bits mask a TMS9918's patterns too.
     int row = (y >> 3) * 32;
     uint32_t third = (uint32_t)(y >> 6) << 11;
     for (int col = 0;col < 32;col++) {

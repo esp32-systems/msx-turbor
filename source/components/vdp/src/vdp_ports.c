@@ -159,12 +159,12 @@ void VDPWriteRegister(int reg,uint8_t value) {
     VDPWritePort(VDP_PORT_CONTROL,0x80 | (reg & 0x3F));
 }
 
-static bool isOld = false;                                                          // Only a TMS9918's registers and ports
+bool vdpIsOld = false;                                                              // Only a TMS9918's registers and ports
 
 /**
  * @brief      Have only the registers and ports of a TMS9918 : programs written for one may use others, which come round again.
  */
-void VDPSetOld(bool on) { isOld = on; }
+void VDPSetOld(bool on) { vdpIsOld = on; }
 
 /**
  * @brief      Write to a port.
@@ -173,7 +173,7 @@ void VDPSetOld(bool on) { isOld = on; }
  * @param[in]  value  Value to write
  */
 void VDPWritePort(int port,uint8_t value) {
-    if (isOld) port &= 1;
+    if (vdpIsOld) port &= 1;
     switch(port & 3) {
         case VDP_PORT_DATA:                                                         // VRAM write.
             vdp.controlLatched = false;
@@ -186,10 +186,12 @@ void VDPWritePort(int port,uint8_t value) {
             if (!vdp.controlLatched) {                                              // First byte : data or address low.
                 vdp.controlLatch = value;
                 vdp.controlLatched = true;
+                if (vdpIsOld) vdp.address = (vdp.address & 0x1FF00) | value;        // (A TMS9918's address has it at once.)
             } else {
                 vdp.controlLatched = false;
+                if (vdpIsOld) vdp.address = ((value & 0x3F) << 8) | vdp.controlLatch;   // and this, even if it is for a register.
                 if (value & 0x80) {                                                 // Register write.
-                    if (isOld) VDPRegisterWritten(value & 7,(value & 7) == 0 ? vdp.controlLatch & 3 : vdp.controlLatch);
+                    if (vdpIsOld) VDPRegisterWritten(value & 7,(value & 7) == 0 ? vdp.controlLatch & 3 : vdp.controlLatch);
                     else VDPRegisterWritten(value & 0x3F,vdp.controlLatch);
                 } else {                                                            // VRAM address.
                     vdp.address = ((uint32_t)vdp.reg[14] << 14) | ((value & 0x3F) << 8) | vdp.controlLatch;

@@ -60,6 +60,7 @@ typedef struct _VDPState {
 
 extern VDPSTATE vdp;
 extern uint8_t *vdpVRAM;                                                            // VDP_VRAM_SIZE bytes (on the heap)
+extern bool vdpIsOld;                                                               // As a TMS9918 (VDPSetOld())
 
 //
 //      Status bits that the display sets and the CPU clears are protected by a spin

@@ -2,6 +2,10 @@
 
 Newest first.
 
+## Not released yet
+
+- **The MSX1's video chip is more like its TMS9929A** : writing a register moves its memory address too, and in screen 2 register 3 masks the patterns as well as the colours. The MSX2 and later aren't changed, as their chips do neither.
+
 ## 28th December 2026 : version 1.3
 
 - **Shift-Pause goes to the launcher's menu**, and so does Ctrl-Alt-AltGr with Shift, on a board that has the launcher.
