@@ -5,6 +5,7 @@ Newest first.
 ## 28th December 2026 : version 1.4
 
 - **On the SD card, everything is in `/msx-turbor`** : the ROMs in `/msx-turbor/system`, which were in `/roms`. It was `/msx` for the rest. Move yours, or it won't find them.
+- **The menu's lists start in `/msx-turbor`**, if it is there and nothing has been chosen yet, and not at the top of the card.
 - **The MSX1's video chip is more like its TMS9929A** : writing a register moves its memory address too, and in screen 2 register 3 masks the patterns as well as the colours. The MSX2 and later aren't changed, as their chips do neither.
 - **The RS-232 can have a modem**, that dials hosts by their names on the network, for bulletin boards : `ATDT host:port`. Choose it with "The RS-232 has" in the menu, or `-modem`. It is off until then. `documents/usage.md` has its commands.
 - **Super Boy III works**, on every machine. It fills the video memory with a mix of mode bits that has no screen of its own, and the address then went out of the first 16K.
