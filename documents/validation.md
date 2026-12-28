@@ -40,7 +40,6 @@ These don't work. The last doesn't in openMSX either :
 
 | Program | What happens |
 | --- | --- |
-| Super Boy III (Zemina, 1991) | A plain blue screen. It runs in openMSX |
 | Courageous Perseus, two altered copies | They stop. They seem to rely on what is in the memory at power on |
 | Aliens, the copy with a WonderKid cartridge's banks | That kind of cartridge isn't there |
 | Blade Lords (cartridge) | Not the same as openMSX, and not looked into |

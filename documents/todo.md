@@ -4,7 +4,6 @@ Outstanding work only. **When something is done, take it out of here**, and tick
 
 ## Emulation
 
-- **Super Boy III** stops at a blue screen, on the MSX1 and MSX2. It isn't the kind of cartridge : every kind was tried.
 - **Blade Lords** (cartridge) isn't the same as in openMSX. It may be timing.
 - **WonderKid's cartridges** (one copy of Aliens).
 - **Fray's opening on the board**, as a turbo R, is about 5% slow for 3 seconds.
