@@ -117,6 +117,11 @@ void VDPRegisterWritten(int reg,uint8_t value) {
     switch(reg) {
         case 0:                                                                     // Mode change may change the colours
             if (((old ^ value) & 0x0E) != 0) vdp.colourVersion++;                  // (G7 uses its own).
+            if ((value & R0_IE1) == 0) {                                            // FH is only kept while it can interrupt.
+                uint32_t save = VDP_LOCK();
+                vdp.status[1] &= ~S1_FH;
+                VDP_UNLOCK(save);
+            }
             break;
         case 1:
             if (((old ^ value) & 0x18) != 0) vdp.colourVersion++;
@@ -245,6 +250,17 @@ static bool _VDPVerticalRetrace(void) {
 }
 
 /**
+ * @brief      FH when it can't interrupt. It isn't kept then : it is only there from the end of the line's picture to the
+ *             start of the next line. (Space Manbow looks at it like this, before it is ready for one.)
+ */
+static bool _VDPIsAtLine(void) {
+    const int t = (lineClock != NULL) ? lineClock() : 0;
+    const int line = vdp.beamLine - VDPTopBorder() - ((t < 100) ? 1 : 0);
+    if (t >= 100 && t < 100 + 1024 + 56) return false;
+    return line >= 0 && line < VDPActiveLines() && ((line + vdp.reg[23]) & 0xFF) == vdp.reg[19];
+}
+
+/**
  * @brief      Read a status register, with its side effects.
  *
  * @param[in]  reg   Status register 0-9
@@ -266,6 +282,7 @@ static uint8_t _VDPReadStatusRegister(int reg) {
             v = vdp.status[1] | (2 << 1);
             vdp.status[1] = 0;
             VDP_UNLOCK(save);
+            if ((vdp.reg[0] & R0_IE1) == 0 && _VDPIsAtLine()) v |= S1_FH;
             break;
         case 2:                                                                     // TR VR HR BD 1 1 EO CE
             v = (vdp.commandRunning ? 0x80 : 0) | 0x0C |                            // TR : only when a command wants a byte, or has one

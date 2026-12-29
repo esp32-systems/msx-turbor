@@ -76,7 +76,7 @@ USB gamepads 1 and 2 are joysticks 1 and 2.
 
 ## The menu
 
-Print Screen opens it over the display, and the MSX stops until it is closed. Up and Down choose, Left and Right change, Return does it, and Print Screen or Escape closes it. In a list of files Page Up and Page Down move faster, and Escape goes back.
+Print Screen opens it over the display, and the MSX stops until it is closed. Up and Down choose, Left and Right change, Return does it, and Print Screen or Escape closes it. In a list of files Page Up and Page Down move faster, and Escape goes back. What can't be used here is grey, after the rest.
 
 | Item | |
 | --- | --- |

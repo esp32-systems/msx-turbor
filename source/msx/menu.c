@@ -56,6 +56,7 @@
 #define COLOUR_PAPER    (0x222266)
 #define COLOUR_INK      (0xFFFFFF)
 #define COLOUR_TITLE    (0xFFFF11)
+#define COLOUR_OTHER    (0x808080)
 
 typedef struct {
     const char *name;                                                               // NULL for a gap
@@ -67,6 +68,7 @@ typedef struct {
 typedef struct {
     char name[FS_MAXFILENAMESIZE+1];
     bool isDirectory;
+    bool isOther;                                                                   // Not one that this can use
 } ENTRY;
 
 static bool open = false;
@@ -81,7 +83,7 @@ static char directory[FS_MAXFILENAMESIZE+1] = "/";
 static char message[COLUMNS+1] = "";                                                // Said until the next key
 static char text[ROWS][COLUMNS+1];                                                  // What is shown
 static char shown[ROWS][COLUMNS];                                                   // What is on the display already
-static bool shownLit[ROWS];                                                         // and the row that is chosen
+static uint8_t shownLit[ROWS];                                                         // and the row that is chosen
 static bool drawBox = true;                                                         // None of it is
 
 /**
@@ -128,7 +130,7 @@ static void _ChangeMachine(int direction) {
         if (missing == NULL) missing = MSXMissingROM(m);
     } while (MSXMissingROM(m) != NULL && m != MSXGetModel());
     if (m != MSXGetModel()) { STGLoading();MSXSetModel(m); }
-    if (missing != NULL) _Say("%s isn't in /msx-turbor/system",missing); else _Say("It has been reset");
+    if (missing != NULL) _Say("%s isn't in /systems/roms/msx-turbor",missing); else _Say("It has been reset");
 }
 
 static void _Processor(char *buffer,int size) { snprintf(buffer,size,"%s",MSXHasR800() ? "R800" : "Z80"); }
@@ -264,6 +266,7 @@ static const ITEM items[] = {
 static int _Compare(const void *a,const void *b) {
     const ENTRY *ea = a,*eb = b;
     if (ea->isDirectory != eb->isDirectory) return ea->isDirectory ? -1 : 1;
+    if (ea->isOther != eb->isOther) return ea->isOther ? 1 : -1;
     return strcasecmp(ea->name,eb->name);
 }
 
@@ -279,7 +282,17 @@ static bool _IsListed(const char *name) {
 
 static void _AddEntry(const char *name,bool isDirectory) {
     strcpy(entries[entryCount].name,name);
-    entries[entryCount++].isDirectory = isDirectory;
+    entries[entryCount].isOther = false;entries[entryCount++].isDirectory = isDirectory;
+}
+
+/**
+ * @brief      Add what is in the directory. All of it is shown, so that one with nothing for this in it doesn't look
+ *             empty. What can't be used is grey, after the rest, and doesn't take the last quarter of the room.
+ */
+static void _AddFound(const char *name,bool isDirectory,bool isWanted) {
+    if (!isDirectory && !isWanted && entryCount >= MAX_ENTRIES * 3 / 4) return;
+    _AddEntry(name,isDirectory);
+    entries[entryCount - 1].isOther = !isDirectory && !isWanted;
 }
 
 static void _ReadDirectory(void) {
@@ -294,7 +307,7 @@ static void _ReadDirectory(void) {
     int32_t e;
     while (entryCount < MAX_ENTRIES && ((e = FSReadDirectory(h,&info)) == 0 || e == FSERR_BADNAME)) {
         if (e != 0 || info.name[0] == '.' || info.isHidden) continue;
-        if (info.isDirectory || _IsListed(info.name)) _AddEntry(info.name,info.isDirectory);
+        _AddFound(info.name,info.isDirectory,_IsListed(info.name));
     }
     FSCloseDirectory(h);
     qsort(entries + first,entryCount - first,sizeof(ENTRY),_Compare);
@@ -314,6 +327,7 @@ static void _Browse(int k) {
  */
 static void _ChooseEntry(void) {
     ENTRY *e = &entries[entry];
+    if (e->isOther) { _Say("That file can't be used here");return; }
     char name[FS_MAXFILENAMESIZE+1];
     if (e->isDirectory && strcmp(e->name,"..") == 0) {                              // Up a directory
         char *slash = strrchr(directory,'/');
@@ -325,7 +339,7 @@ static void _ChooseEntry(void) {
     const char *file = name;
     if (entry < specials) {                                                         // Not a file here
         static const char *const roms[4] = { NULL,"fmpac.rom",NULL,"rs232.rom" };
-        if (roms[entry] != NULL && !MSXFindROM(roms[entry],name,sizeof(name))) { _Say("%s isn't in /msx-turbor/system",roms[entry]);return; }
+        if (roms[entry] != NULL && !MSXFindROM(roms[entry],name,sizeof(name))) { _Say("%s isn't in /systems/roms/msx-turbor",roms[entry]);return; }
         if (roms[entry] == NULL) file = (entry == 0) ? NULL : MSX_SOUND_CARTRIDGE;
     } else {
         strcpy(name,directory);
@@ -365,6 +379,14 @@ static void _DrawCharacter(uint8_t *fb,int column,int row,uint8_t c,uint32_t ink
 }
 
 /**
+ * @brief      Is a row of the list a file that can't be used ?
+ */
+static bool _IsOther(int row) {
+    const int i = top + row - FIRST_ROW;
+    return browsing && row >= FIRST_ROW && row < FIRST_ROW + LIST_ROWS && i < entryCount && entries[i].isOther;
+}
+
+/**
  * @brief      Work out what is shown, and draw it.
  */
 static void _Draw(void) {
@@ -400,9 +422,11 @@ static void _Draw(void) {
     if (drawBox) DSPFillRect(BOX_X,BOX_Y,BOX_WIDTH,BOX_HEIGHT,COLOUR_BORDER);
     for (int row = 0;row < ROWS;row++) {                                            // Only what has changed, or it flashes
         const bool lit = row == MENGetSelected();
-        if (!drawBox && lit == shownLit[row] && memcmp(shown[row],text[row],COLUMNS) == 0) continue;
-        memcpy(shown[row],text[row],COLUMNS);shownLit[row] = lit;
-        const uint32_t colour = (row == 0) ? COLOUR_TITLE : COLOUR_INK,ink = lit ? COLOUR_PAPER : colour,paper = lit ? colour : COLOUR_PAPER;
+        const bool isOther = _IsOther(row);
+        const uint8_t look = lit | (isOther << 1);
+        if (!drawBox && look == shownLit[row] && memcmp(shown[row],text[row],COLUMNS) == 0) continue;
+        memcpy(shown[row],text[row],COLUMNS);shownLit[row] = look;
+        const uint32_t colour = isOther ? COLOUR_OTHER : (row == 0) ? COLOUR_TITLE : COLOUR_INK,ink = lit ? COLOUR_PAPER : colour,paper = lit ? colour : COLOUR_PAPER;
         for (int column = 0;column < COLUMNS;column++) _DrawCharacter(fb,column,row,text[row][column],ink,paper);
         if (!drawBox) DSPFlush(BOX_Y + (row + 1) * CELL_H,CELL_H);
     }

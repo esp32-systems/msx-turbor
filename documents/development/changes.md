@@ -2,6 +2,13 @@
 
 Newest first.
 
+## Since version 1.4
+
+- **On the SD card, the ROMs go in `/systems/roms/msx-turbor`**, and not in `/msx-turbor/system`. Move yours, or it won't find them. Games, and what is saved, stay in `/msx-turbor`.
+- **The lists of files show everything.** What can't be used here is grey, after the rest.
+- **Space Manbow's pictures are right** : short dashes were missing from them, and there was rubbish over its title. The video chip's line flag (FH, in status register 1) was kept when line interrupts are off, and it should only be there at the end of that line. Other programs that look at it may be better too.
+- **The menu opens on the board.** It was too tall for the display, and that stopped it.
+
 ## 28th December 2026 : version 1.4
 
 - **On the SD card, everything is in `/msx-turbor`** : the ROMs in `/msx-turbor/system`, which were in `/roms`. It was `/msx` for the rest. Move yours, or it won't find them.

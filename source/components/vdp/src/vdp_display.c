@@ -125,7 +125,7 @@ void KEEPINRAM(VDPBeamLine)(int line) {
     int vl = line - VDPTopBorder();
     uint8_t s0 = 0,s1 = 0;
     if (vl == active) s0 = S0_F;                                                    // Just after the last line of the picture.
-    if (vl >= 0 && vl < active && ((vl + vdp.reg[23]) & 0xFF) == vdp.reg[19]) s1 = S1_FH;
+    if (vl >= 0 && vl < active && ((vl + vdp.reg[23]) & 0xFF) == vdp.reg[19] && (vdp.reg[0] & R0_IE1)) s1 = S1_FH;
     if (s0 | s1) {
         uint32_t save = VDP_LOCK();
         vdp.status[0] |= s0;vdp.status[1] |= s1;
