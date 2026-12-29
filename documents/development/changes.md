@@ -2,6 +2,10 @@
 
 Newest first.
 
+## Since version 1.4
+
+- **A quick tap of Scroll Lock always stops it for the debugger**, and quick taps of the debugger's own keys work too. One that was let go before the debugger looked was missed.
+
 ## 29th December 2026 : version 1.4
 
 - **On the SD card, the ROMs go in `/systems/roms/msx-turbor`**, which were in `/roms/msx`. **Everything else is in `/msx-turbor`**, which was `/msx`. Move yours, or it won't find them.
