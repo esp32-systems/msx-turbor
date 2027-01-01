@@ -15,7 +15,7 @@
   -dump <file>        save memory as the processor sees it, 64K, when it closes
   -wav <file>         record the sound (16 bit mono)
 
-Print Screen (or F12) the menu, Scroll Lock the debugger, Ctrl-F12 turbo, Ctrl-Escape reset.
+Ctrl-F11 the menu, Scroll Lock the debugger, Ctrl-F12 turbo, Ctrl-Escape reset.
 
 Its ROMs go in roms/msx-turbor on the storage : see documents/roms.md.
 

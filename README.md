@@ -11,7 +11,7 @@ This is an emulator for the MSX home computers. It has an MSX1 (a Toshiba HX-10)
 | **Tapes** | `.cas` and `.wav`, loaded quickly or at the real speed. Programs can be saved. |
 | **The video** | A V9958, with every mode up to the MSX2+'s. |
 | **The sound** | The PSG, the SCC, MSX-MUSIC and the turbo R's PCM. |
-| **The menu (Print Screen)** | Cartridges, disks, tapes, which machine, the processor (Z80 or R800), the memory and the speed. |
+| **The menu (Ctrl-F11)** | Cartridges, disks, tapes, which machine, the processor (Z80 or R800), the memory and the speed. |
 | **The debugger (Scroll Lock)** | The registers, code disassembled, the slots and memory. Step, step over, run to a breakpoint, reset. |
 
 ```

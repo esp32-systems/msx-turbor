@@ -10,7 +10,7 @@
 // *******************************************************************************************
 //
 //      Runs the MSX in real time, a frame (a 60th or 50th of a second) at a time. Scroll Lock stops it, in
-//      the debugger (the runtime's -debug starts it stopped), and Print Screen opens the menu. In the runtime
+//      the debugger (the runtime's -debug starts it stopped), and Ctrl-F11 opens the menu. In the runtime
 //      the options in help.txt can be given.
 //
 
@@ -191,7 +191,7 @@ int MAINPROGRAM(void) {
     #ifdef CPU_DEBUGGER
     DBGSetIdle(CTLUpdate);                                                          // Commands work in the debugger too.
     #endif
-    LOG("%s running : Print Screen the menu, Scroll Lock the debugger",MSXModelName(MSXGetModel()));
+    LOG("%s running : Ctrl-F11 the menu, Scroll Lock the debugger",MSXModelName(MSXGetModel()));
     MSXStartClock();
     #ifdef RUNTIME
     if (wavOption != NULL) MSXRecordSound(wavOption);
