@@ -162,7 +162,7 @@ bool MSXLoadInto(const char *name,uint8_t *data,uint32_t size);                 
 #ifdef RUNTIME
 #define MSX_OWN_DIRECTORY   ""
 #else
-#define MSX_OWN_DIRECTORY   "/msx-turbor/"                                                 // The rest of the card is for other things.
+#define MSX_OWN_DIRECTORY   "/software/msx-turbor/"                                 // The rest of the card is for other things.
 #endif
 
 

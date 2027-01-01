@@ -128,7 +128,7 @@ bool MSXSaveFile(const char *name,const uint8_t *data,uint32_t size) {
     #endif
     if (!STGIsAvailable()) return false;
     #ifndef RUNTIME
-    FSCreateDirectory("/msx-turbor");
+    FSCreateDirectory("/software"),FSCreateDirectory("/software/msx-turbor");
     #endif
     FSDelete((char *)name);
     if (FSCreate((char *)name) < 0) return false;

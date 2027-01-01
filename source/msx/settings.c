@@ -24,7 +24,7 @@
 #ifdef RUNTIME
 #define FILE_NAME       "/msx.cfg"
 #else
-#define FILE_NAME       "/msx-turbor/msx.cfg"                                              // The rest of the card is for other things.
+#define FILE_NAME       "/software/msx-turbor/msx.cfg"                              // The rest of the card is for other things.
 #endif
 #define FILE_SIZE       (512)                                                       // The most that is read
 
@@ -88,7 +88,7 @@ bool SETSave(void) {
     int size = 0;
     for (int i = 0;i < SETTINGS;i++) size += snprintf(data + size,sizeof(data) - size,"%s %d\n",settings[i].name,settings[i].get());
     #ifndef RUNTIME
-    if (STGIsAvailable()) FSCreateDirectory("/msx-turbor");
+    if (STGIsAvailable()) FSCreateDirectory("/software"),FSCreateDirectory("/software/msx-turbor");
     #endif
     int32_t h = STGIsAvailable() ? FSOpenMode(FILE_NAME,FSMODE_WRITE | FSMODE_CREATE) : -1;
     if (h < 0) return false;
