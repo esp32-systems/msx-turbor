@@ -34,7 +34,7 @@ compare:
 
 $(BUILD)/harness: harness.c $(LIB)/vdp/src/*.c $(LIB)/vdp/include/*.h
 	mkdir -p $(BUILD)
-	gcc -O2 -Wall -Werror -DRUNTIME -I$(LIB)/common/include -I$(LIB)/vdp/include -I$(LIB)/display/include \
+	gcc -O2 -Wall -Werror -DRUNTIME -I$(LIB)/../shared/systems/common/include -I$(LIB)/../shared/systems/display/include -I$(LIB)/vdp/include -I$(LIB)/display/include \
 		harness.c $(LIB)/vdp/src/*.c -o $@
 
 $(DEB)/usr/bin/openmsx:
