@@ -55,7 +55,7 @@ build/msx -headless -type 'print 6*7\n' -frames 500 -screenshot out.ppm
 
 | Key | Does |
 | --- | --- |
-| Print Screen, or F12 | The menu |
+| Print Screen | The menu |
 | Scroll Lock | The debugger : stop, and run again |
 | Ctrl-F12 | Turbo : as fast as it will go, and back to normal |
 | Ctrl-Escape | Reset, clearing the memory |
