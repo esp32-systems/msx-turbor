@@ -13,8 +13,8 @@ rm -rf $B && mkdir -p $B
 python3 $HERE/sweep.py $B
 for f in $B/sweep*.json; do python3 $HERE/mk.py $f; done
 sed -e '/#include "msx_local.h"/d' -e '/#include "msx_memory.h"/d' $LIB/msx/src/msx_r800.c > $B/r800_body.c
-gcc -O2 -DRUNTIME -I$B -I$LIB/z80/include -I$LIB/z80/src -I$LIB/common/include -I$LIB/msx/include \
-    $HERE/harness.c $LIB/z80/src/z80.c -o $B/harness
+gcc -O2 -DRUNTIME -I$B -I$LIB/../shared/parts/z80-msx/include -I$LIB/../shared/parts/z80-msx/src -I$LIB/../shared/systems/common/include -I$LIB/msx/include \
+    $HERE/harness.c $LIB/../shared/parts/z80-msx/src/z80.c -o $B/harness
 for f in $B/sweep*.json; do b=${f%.json}; $B/harness $b.bin $(cat $b.args) > $b.ours; done
 ls $B/sweep*.tcl | xargs -P 4 -I{} sh -c "timeout 200 $OPENMSX -machine Panasonic_FS-A1ST -script {} 2>&1 | grep '^T ' > \$(dirname {})/\$(basename {} .tcl).omsx"
 python3 $HERE/compare.py $B

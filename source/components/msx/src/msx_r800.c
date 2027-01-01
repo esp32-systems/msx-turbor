@@ -19,7 +19,7 @@
 //          break first : the data is taken to be in another page from the code. After them
 //          the next fetch has a page break, back to the code.
 //      -   Some instructions take more (or less) than that : the instruction tables give
-//          the difference (R800CYC(), z80gen.py's R800 numbers). A JR or DJNZ taken is one
+//          the difference (R800CYC(), in the instructions). A JR or DJNZ taken is one
 //          more ; a JP, JP (HL) or RST is one more and its next fetch has a page break.
 //      -   I/O : a cycle, then a wait for the next even cycle (the slower I/O bus), the
 //          access, then 6 cycles.

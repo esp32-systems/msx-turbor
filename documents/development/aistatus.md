@@ -17,7 +17,7 @@ It follows the reference design, `/aux/systems/common/reference.md`.
 | `source/msx` | The application : options, ROMs, keys, menu, settings |
 | `source/components/msx` | The machine : `_machine` (memory, a frame, which processor), `_machines` (what is in each one's slots), `_slots`, `_run` (frames at the right speed), `_video` (lines to the display), `_ppi` (keyboard), and a file for each other chip |
 | `source/components/vdp` | The V9958 |
-| `source/components/z80` | The Z80, which is also the R800 (`msx_r800.c`). The debugger is the Aquarius+'s |
+| `source/shared/parts/z80-msx` | The Z80, which is also the R800 (`msx_r800.c`). The debugger is the Aquarius+'s |
 | The other components | The X16's |
 | `downloads/systemroms` | openMSX's set of system ROMs, not committed |
 
@@ -92,7 +92,7 @@ library/z80/test/r800/run.sh) takes the same cycles as in openMSX's FS-A1ST, to 
 pass, and a loop counting over 60 interrupts gives 436.6K a second in both (it was 502K, 15%
 fast). msx_r800.c : the page breaks as openMSX (a run of data reads or writes has one, and
 the next fetch another), I/O (an even cycle, then 6), DRAM refresh (every 210 cycles, 25 more),
-interrupts ; z80gen.py's R800EXTRA : the instructions' own differences (read-modify-write,
+interrupts ; R800CYC in z80_main.h and z80_ed.h : the instructions' own differences (read-modify-write,
 (IX+d), PUSH, EX (SP),HL, CPIR ...) and R800JR() / R800JUMP(). Not done yet : the ROM's and
 the cartridge slots' extra cycles (all memory is taken to be the internal DRAM), for the
 turbo R machine itself.

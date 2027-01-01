@@ -10,7 +10,7 @@
 # The R800 instruction sweep : a test for (nearly) every instruction, in batches of 64.
 import json,sys
 import os
-src=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../scripts/z80gen.py')).read().split('R800EXTRA = {')[0]
+src=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'z80gen.py')).read().split('R800EXTRA = {')[0]
 g={}; exec(src,g)
 plain,index=g['Generator'](False),g['Generator'](True)
 N=1000; D=0xC800
